@@ -55,6 +55,14 @@ describe('Budget', () => {
     expect(await screen.findByText('645 DT short. Something has to give.')).toBeInTheDocument()
   })
 
+  it('with no income logged asks for income instead of judging the plan', async () => {
+    await db.transactions.delete('i1')
+    renderBudget()
+    expect(await screen.findByText('Log your income to check the plan.')).toBeInTheDocument()
+    expect(screen.queryByText(/short\. Something has to give/)).toBeNull()
+    expect(screen.queryByText(/It adds up/)).toBeNull()
+  })
+
   it('mark paid creates a bill spend outside the weekly budget', async () => {
     const user = userEvent.setup()
     renderBudget()

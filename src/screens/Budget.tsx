@@ -178,7 +178,9 @@ export default function Budget() {
             </div>
           ))}
         </div>
-        {check.ok ? (
+        {income === 0 ? (
+          <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--muted)' }}>Log your income to check the plan.</span>
+        ) : check.ok ? (
           <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--accent-text)' }}>It adds up. {whole(check.unassigned)} DT unassigned.</span>
         ) : (
           <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--loss-text)' }}>{formatWholeDT(-check.unassigned, { mode: 'ceil' })} short. Something has to give.</span>
