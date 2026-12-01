@@ -2,7 +2,21 @@ import type { ReactNode } from 'react'
 
 export type IconName =
   | 'home' | 'goals' | 'review' | 'budget' | 'plus' | 'back' | 'search' | 'edit'
-  | 'gear' | 'car' | 'alert' | 'check' | 'close' | 'chevron-down' | 'delete' | 'minus'
+  | 'gear' | 'car' | 'alert' | 'check' | 'close' | 'chevron-down' | 'delete' | 'minus' | 'backspace'
+
+/** Cog outline: 8 teeth around the 24x24 centre. */
+function cogPath(): string {
+  const pt = (r: number, deg: number) => {
+    const a = (deg * Math.PI) / 180
+    return `${(12 + r * Math.cos(a)).toFixed(2)} ${(12 + r * Math.sin(a)).toFixed(2)}`
+  }
+  const pts: string[] = []
+  for (let i = 0; i < 8; i++) {
+    const c = i * 45
+    pts.push(pt(7.6, c - 15), pt(10, c - 8), pt(10, c + 8), pt(7.6, c + 15))
+  }
+  return `M${pts.join(' L')} Z`
+}
 
 const paths: Record<IconName, ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
@@ -31,8 +45,8 @@ const paths: Record<IconName, ReactNode> = {
   edit: <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z M13.5 6.5l4 4" />,
   gear: (
     <>
+      <path d={cogPath()} />
       <circle cx="12" cy="12" r="3" />
-      <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" />
     </>
   ),
   car: (
@@ -47,6 +61,7 @@ const paths: Record<IconName, ReactNode> = {
   close: <path d="M6 6l12 12M18 6 6 18" />,
   'chevron-down': <path d="m6 9 6 6 6-6" />,
   minus: <path d="M5 12h14" />,
+  backspace: <path d="M21 5H8.5L3 12l5.5 7H21a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zM11.5 9l6 6M17.5 9l-6 6" />,
   delete: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
 }
 
@@ -70,6 +85,7 @@ export default function Icon({
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
+      data-icon={name}
     >
       {paths[name]}
     </svg>

@@ -17,7 +17,7 @@ export default function Keypad({ value, onChange }: { value: string; onChange: (
             color: 'var(--ink)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}
         >
-          {k === 'back' ? <Icon name="delete" size={26} /> : k}
+          {k === 'back' ? <Icon name="backspace" size={26} /> : k}
         </button>
       ))}
     </div>
