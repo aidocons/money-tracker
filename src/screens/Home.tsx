@@ -198,7 +198,7 @@ export default function Home() {
                   <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: 56, borderBottom: i < items.length - 1 ? '1px solid var(--rule)' : 0 }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                       <span style={{ fontSize: 16, fontWeight: 500 }}>{t.note || cat}</span>
-                      <span style={{ fontSize: 13, color: 'var(--muted)' }}>{cat} · {t.at.slice(11, 16)}{tag}</span>
+                      <span style={{ fontSize: 13, color: 'var(--muted)' }}>{t.note ? `${cat} · ` : ''}{t.at.slice(11, 16)}{tag}</span>
                     </div>
                     <span style={{ fontSize: 16, fontWeight: 600 }}>{formatDT(-t.amount)}</span>
                   </div>

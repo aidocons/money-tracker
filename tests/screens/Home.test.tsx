@@ -48,6 +48,17 @@ describe('Home', () => {
     expect(screen.getByText('Today')).toBeInTheDocument()
   })
 
+  it('day rows show only the time when the title is the category', async () => {
+    await seedBase(83000)
+    await db.transactions.add({
+      id: 't2', kind: 'spend', amount: 5000, categoryId: 'c1', at: '2026-11-26T10:30:00', createdAt: stamp, updatedAt: stamp,
+    })
+    renderHome()
+    expect(await screen.findByText('Eating out · 09:15')).toBeInTheDocument() // with a note
+    expect(screen.getByText('10:30')).toBeInTheDocument() // no note: title is the category
+    expect(screen.queryByText('Eating out · 10:30')).toBeNull()
+  })
+
   it('shows DT over and no negative number when over budget', async () => {
     await seedBase(150000)
     renderHome()
