@@ -8,6 +8,7 @@ import { formatDT } from '../domain/money'
 import { nowLocalISO } from '../domain/time'
 import { weekDays } from '../domain/weeks'
 import { goalDays, goalPace, goalSaved, projectedDate } from '../domain/goals'
+import { weekNeedingVideo } from '../domain/videos'
 import { useWeeks } from '../hooks/useWeeks'
 import WeekChart from './home/WeekChart'
 import Card from '../ui/Card'
@@ -36,9 +37,16 @@ export default function Home() {
   const navigate = useNavigate()
   const redirected = useRef(false)
 
-  // One-time redirect to the latest closed week's review when it still needs settling.
+  // One-time redirect to the overspend video, else the latest closed week's review when it still needs settling.
   useEffect(() => {
     if (loading || !data || redirected.current) return
+    // The overspend video takes priority over the settle redirect.
+    const videoWeek = weekNeedingVideo(results)
+    if (videoWeek) {
+      redirected.current = true
+      navigate(`/overspend/${videoWeek}`)
+      return
+    }
     const last = [...results].reverse().find((r) => r.closed)
     if (!last || (last.leftover - last.swept <= 0 && last.taxOwed <= 0)) return
     redirected.current = true

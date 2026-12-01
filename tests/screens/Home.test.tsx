@@ -99,4 +99,22 @@ describe('Home', () => {
     expect(await screen.findByText('Left this week')).toBeInTheDocument()
     expect(screen.queryByText('review page')).toBeNull()
   })
+
+  it('redirects to the overspend video before the settle review', async () => {
+    await seedBase(1000)
+    await db.transactions.add({ id: 't0', kind: 'spend', amount: 900000, categoryId: 'c1', at: '2026-11-18T10:00:00', createdAt: stamp, updatedAt: stamp })
+    await db.savings.add({ id: 's0', goalId: null, type: 'start', amount: 1000, at: '2026-11-10T10:00:00', createdAt: stamp, updatedAt: stamp })
+    render(
+      <MemoryRouter>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/overspend/:weekStart" element={<p>video page</p>} />
+          <Route path="/review/:weekStart" element={<p>review page</p>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByText('video page')).toBeInTheDocument()
+    expect(screen.queryByText('review page')).toBeNull()
+    expect((await db.weekMeta.get('2026-11-16'))?.settledAt).toBeUndefined()
+  })
 })
