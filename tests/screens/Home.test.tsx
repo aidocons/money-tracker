@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Home from '../../src/screens/Home'
 import { db } from '../../src/db/schema'
@@ -77,5 +77,26 @@ describe('Home', () => {
     await db.settings.put({ ...DEFAULT_SETTINGS, onboarded: true })
     renderHome()
     expect(await screen.findByText('Nothing logged today.')).toBeInTheDocument()
+  })
+
+  it('redirects once to the latest unsettled closed week review', async () => {
+    await seedBase(1000)
+    await db.transactions.add({ id: 't0', kind: 'spend', amount: 5000, categoryId: 'c1', at: '2026-11-18T10:00:00', createdAt: stamp, updatedAt: stamp })
+    const ui = (
+      <MemoryRouter>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/review/:weekStart" element={<p>review page</p>} />
+        </Routes>
+      </MemoryRouter>
+    )
+    const first = render(ui)
+    expect(await screen.findByText('review page')).toBeInTheDocument()
+    const meta = await db.weekMeta.get('2026-11-16')
+    expect(meta?.settledAt).toBeTruthy()
+    first.unmount()
+    render(ui)
+    expect(await screen.findByText('Left this week')).toBeInTheDocument()
+    expect(screen.queryByText('review page')).toBeNull()
   })
 })

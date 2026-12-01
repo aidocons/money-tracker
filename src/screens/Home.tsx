@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { format, parseISO, subDays } from 'date-fns'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Transaction } from '../db/schema'
@@ -32,6 +33,29 @@ export default function Home() {
     ])
     return { goals, savings, transactions, categories, settings: settings ?? DEFAULT_SETTINGS }
   }, [])
+  const navigate = useNavigate()
+  const redirected = useRef(false)
+
+  // One-time redirect to the latest closed week's review when it still needs settling.
+  useEffect(() => {
+    if (loading || !data || redirected.current) return
+    const last = [...results].reverse().find((r) => r.closed)
+    if (!last || (last.leftover - last.swept <= 0 && last.taxOwed <= 0)) return
+    redirected.current = true
+    void (async () => {
+      const settledAt = await db.transaction('rw', db.weekMeta, () =>
+        db.weekMeta.get(last.weekStart).then((meta) => {
+          if (meta?.settledAt) return null
+          const at = nowLocalISO()
+          return db.weekMeta
+            .put({ videoPlayed: false, ...meta, weekStart: last.weekStart, settledAt: at })
+            .then(() => at)
+        }),
+      )
+      if (settledAt) navigate(`/review/${last.weekStart}`)
+    })()
+  }, [loading, data, results, navigate])
+
   if (loading || !data) return <main className="screen" />
 
   const now = nowLocalISO()
