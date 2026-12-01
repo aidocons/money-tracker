@@ -1,4 +1,6 @@
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from './db/schema'
 import TabBar, { type TabName } from './ui/TabBar'
 import Home from './screens/Home'
 import AddTransaction from './screens/AddTransaction'
@@ -26,6 +28,9 @@ function tabFor(path: string): TabName | null | undefined {
 export default function App() {
   const { pathname } = useLocation()
   const tab = tabFor(pathname)
+  const gate = useLiveQuery(async () => ({ onboarded: (await db.settings.get('settings'))?.onboarded === true }), [])
+  if (!gate) return null
+  if (!gate.onboarded && pathname !== '/onboarding') return <Navigate to="/onboarding" replace />
   return (
     <>
       <Routes>
