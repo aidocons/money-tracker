@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Transaction } from '../db/schema'
 import { repo } from '../db/repo'
@@ -24,6 +24,13 @@ export interface TransactionFormInitial {
   splurge?: boolean
 }
 
+/** Millimes -> keypad string ("14", "12.5"). */
+export function toKeypad(m: number): string {
+  const w = Math.floor(m / 1000)
+  const f = (m % 1000).toString().padStart(3, '0').replace(/0+$/, '')
+  return f ? `${w}.${f}` : `${w}`
+}
+
 const SEG = (on: boolean) => ({
   border: 0, borderRadius: 9, padding: '8px 20px', font: '600 14px Inter, sans-serif', cursor: 'pointer',
   background: on ? '#FFFFFF' : 'transparent', color: 'var(--ink)',
@@ -31,9 +38,11 @@ const SEG = (on: boolean) => ({
 })
 
 export function TransactionForm({
-  initial, onSaved, onClose,
+  initial, editId, onSaved, onClose,
 }: {
   initial?: TransactionFormInitial
+  /** When set, saving updates this transaction instead of adding one. */
+  editId?: string
   onSaved: () => void
   onClose?: () => void
 }) {
@@ -56,6 +65,7 @@ export function TransactionForm({
   const [saving, setSaving] = useState(false)
   const [incomeAmount, setIncomeAmount] = useState<number | null>(null)
   const [custom, setCustom] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
   if (!data || loading) return <main className="screen" />
   const { categories, goals, transactions } = data
@@ -79,7 +89,7 @@ export function TransactionForm({
   const redW = allowance > 0 ? clamp((Math.min(value, Math.max(0, left)) / allowance) * 100) : 0
   const hint = leftAfter >= 0 ? `${formatDT(leftAfter)} left after` : `${formatDT(-leftAfter)} over`
 
-  const splurgeOk = counted && splurgesAvailable(goals, transactions) > 0
+  const splurgeOk = counted && (splurgesAvailable(goals, transactions) > 0 || !!initial?.splurge)
   const mainGoal = goals.filter((g) => !g.archivedAt).sort((a, b) => Number(b.isMain) - Number(a.isMain))[0]
 
   const switchKind = (k: Transaction['kind']) => {
@@ -90,6 +100,18 @@ export function TransactionForm({
   const save = async () => {
     if (saving || value <= 0 || !selected) return
     setSaving(true)
+    if (editId) {
+      await repo.updateTransaction(editId, {
+        kind,
+        amount: value,
+        categoryId: selected.id,
+        note: note.trim() ? note.trim() : undefined,
+        outside: outside ? reason : undefined,
+        splurge: splurgeOk && splurge ? true : undefined,
+      })
+      onSaved()
+      return
+    }
     const at = nowLocalISO()
     await repo.addTransaction({
       kind,
@@ -122,6 +144,11 @@ export function TransactionForm({
   }
 
   const saveBg = value > 0 ? (isSpend ? '#DC2626' : '#047857') : '#9CA3AF'
+  const remove = async () => {
+    if (!editId) return
+    await repo.deleteTransaction(editId)
+    onSaved()
+  }
   const label = `${isSpend ? 'Save' : 'Add'} ${amount} DT`
 
   return (
@@ -221,6 +248,20 @@ export function TransactionForm({
       >
         {label}
       </button>
+      {editId && (
+        <button
+          type="button" aria-label="Delete spend" onClick={() => setConfirmDelete(true)}
+          style={{ marginTop: 8, height: 44, border: 0, background: 'transparent', color: '#DC2626', font: '600 16px Inter, sans-serif', cursor: 'pointer' }}
+        >
+          {isSpend ? 'Delete spend' : 'Delete income'}
+        </button>
+      )}
+      <Sheet open={confirmDelete} onClose={() => setConfirmDelete(false)} title={isSpend ? 'Delete this spend?' : 'Delete this income?'}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <button type="button" style={{ ...BTN, background: '#DC2626', color: '#fff' }} onClick={remove}>Delete</button>
+          <button type="button" style={{ ...BTN, background: 'transparent', color: 'var(--muted)' }} onClick={() => setConfirmDelete(false)}>Cancel</button>
+        </div>
+      </Sheet>
 
       <CategorySheet
         open={sheet}
@@ -262,5 +303,24 @@ const BTN = {
 
 export default function AddTransaction() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const editId = params.get('edit')
+  const tx = useLiveQuery(async () => (editId ? ((await db.transactions.get(editId)) ?? null) : null), [editId])
+  if (editId) {
+    if (tx === undefined) return <main className="screen" />
+    if (tx === null) return <Navigate to="/history" replace />
+    return (
+      <TransactionForm
+        key={editId}
+        editId={editId}
+        initial={{
+          kind: tx.kind, amount: toKeypad(tx.amount), categoryId: tx.categoryId, outside: tx.outside,
+          note: tx.note, splurge: tx.splurge,
+        }}
+        onSaved={() => navigate('/history', { replace: true })}
+        onClose={() => navigate('/history')}
+      />
+    )
+  }
   return <TransactionForm onSaved={() => navigate('/')} onClose={() => navigate('/')} />
 }
