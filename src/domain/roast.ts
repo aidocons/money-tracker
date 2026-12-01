@@ -1,3 +1,4 @@
+import { wholeDT } from './money'
 import { getISOWeek, parseISO } from 'date-fns'
 import type { Category, Goal, Settings, Transaction } from '../db/schema'
 import { goalDays } from './goals'
@@ -61,7 +62,7 @@ export function buildFacts(result: WeekResult, ctx: FactsContext): RoastFacts {
   }
 }
 
-const dt = (m: number) => Math.floor(m / 1000)
+const dt = (m: number) => wholeDT(m)
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 
 interface V {
@@ -128,7 +129,7 @@ export function templateRoast(facts: RoastFacts, tone: Tone, seed: number): stri
   const list = (over ? OVER : UNDER)[tone]
   const pick = list[Math.abs(Math.trunc(seed)) % list.length]
   return pick({
-    over: dt(facts.over),
+    over: wholeDT(facts.over, 'ceil'),
     spent: dt(facts.spent),
     allowance: dt(facts.allowance),
     left: dt(facts.leftover),

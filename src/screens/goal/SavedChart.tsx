@@ -1,9 +1,10 @@
 import { format, parseISO } from 'date-fns'
 import type { SavingsEntry } from '../../db/schema'
+import { formatWholeDT } from '../../domain/money'
 
 const W = 318
 const H = 120
-const whole = (m: number) => Math.round(m / 1000).toLocaleString('en-US')
+const whole = (m: number) => formatWholeDT(m, { unit: false })
 
 /** Cumulative saved at the end of each of the last 6 months (ending with `today`'s month). */
 export function monthlySeries(goalId: string, savings: SavingsEntry[], today: string) {

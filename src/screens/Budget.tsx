@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { format } from 'date-fns'
 import { db, type FixedCost } from '../db/schema'
 import { DEFAULT_SETTINGS, repo } from '../db/repo'
-import { formatDT, parseDT } from '../domain/money'
+import { formatDT, formatWholeDT, parseDT } from '../domain/money'
 import { nowLocalISO } from '../domain/time'
 import { baseAllowance, budgetOn, daysInMonth, weekStartOf } from '../domain/weeks'
 import { avgIncome3m, budgetCheck } from '../domain/budgetCheck'
@@ -16,7 +16,7 @@ const FIELD = { width: '100%', boxSizing: 'border-box', height: 48, borderRadius
 const PRIMARY = { height: 48, borderRadius: 14, border: 0, background: 'var(--accent-text)', color: '#fff', font: '700 16px Inter, sans-serif', cursor: 'pointer', width: '100%' } as const
 const CARD = { margin: '12px 16px 0', background: 'var(--card)', borderRadius: 24, boxShadow: 'var(--shadow-card)', padding: '4px 20px' } as const
 const ROW = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: 56, width: '100%', background: 'none', border: 0, padding: 0, font: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer' } as const
-const whole = (m: number) => Math.round(m / 1000).toLocaleString('en-US')
+const whole = (m: number) => formatWholeDT(m, { unit: false })
 const dtInput = (m: number) => String(m / 1000)
 
 type Sheet_ = null | 'budget' | 'savings' | 'split' | { cost: FixedCost | null }
@@ -181,7 +181,7 @@ export default function Budget() {
         {check.ok ? (
           <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--accent-text)' }}>It adds up. {whole(check.unassigned)} DT unassigned.</span>
         ) : (
-          <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--loss-text)' }}>{whole(-check.unassigned)} DT short. Something has to give.</span>
+          <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--loss-text)' }}>{formatWholeDT(-check.unassigned, { mode: 'ceil' })} short. Something has to give.</span>
         )}
       </figure>
 

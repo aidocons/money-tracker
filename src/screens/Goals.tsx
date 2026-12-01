@@ -2,13 +2,12 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
 import { db } from '../db/schema'
-import { formatDT, parseDT } from '../domain/money'
+import { formatWholeDT, parseDT } from '../domain/money'
 import { goalPace, goalSaved, projectedDate, reachedMilestones } from '../domain/goals'
 import { nowLocalISO } from '../domain/time'
 import { repo } from '../db/repo'
 import Icon from '../ui/Icon'
 import Sheet from '../ui/Sheet'
-import { whole } from './goal/names'
 import { useGoalsData } from './goal/useGoalsData'
 
 const FIELD = { width: '100%', boxSizing: 'border-box', height: 48, borderRadius: 12, border: '1px solid var(--line)', padding: '0 14px', font: '500 16px Inter, sans-serif' } as const
@@ -94,7 +93,7 @@ export default function Goals() {
                   <div style={{ width: `${pct}%`, height: '100%', borderRadius: 4, background: 'var(--accent)' }} />
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, color: 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}>
-                  <span>{`${pct}% · ${whole(saved)} / ${whole(g.target)} DT`}</span>
+                  <span>{`${pct}% · ${formatWholeDT(saved, { unit: false })} / ${formatWholeDT(g.target)}`}</span>
                   <span>{d ? format(parseISO(`${d}-01`), 'MMM yyyy') : '—'}</span>
                 </div>
               </button>
@@ -132,7 +131,7 @@ export default function Goals() {
       </Sheet>
       <Sheet open={sheet === 'move'} onClose={close} title="Move from unassigned">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <p style={{ margin: 0, color: 'var(--muted)' }}>{`${formatDT(pool)} unassigned`}</p>
+          <p style={{ margin: 0, color: 'var(--muted)' }}>{`${formatWholeDT(pool)} unassigned`}</p>
           <select aria-label="Goal" value={moveGoal || goals[0]?.id} onChange={(e) => setMoveGoal(e.target.value)} style={FIELD}>
             {goals.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
           </select>

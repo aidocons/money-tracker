@@ -1,3 +1,4 @@
+import { formatWholeDT } from '../domain/money'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getISOWeek, parseISO } from 'date-fns'
@@ -14,7 +15,6 @@ const FALLBACK_SECONDS = 15
 const FALLBACK_LINE =
   'Haha. Over budget again. The video didn’t even load and you still managed to lose.'
 
-const wholeDT = (m: number) => Math.floor(m / 1000)
 const pad = (n: number) => String(n).padStart(2, '0')
 
 async function loadManifest(): Promise<string[]> {
@@ -211,7 +211,7 @@ export default function Overspend() {
       </div>
 
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '80px 24px 40px', background: 'linear-gradient(180deg, rgba(11,11,12,0) 0%, rgba(11,11,12,0.92) 45%)', display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span style={{ fontSize: 44, lineHeight: '48px', fontWeight: 800, letterSpacing: '-0.03em' }}>{loading ? '' : `${wholeDT(over)} DT over`}</span>
+        <span style={{ fontSize: 44, lineHeight: '48px', fontWeight: 800, letterSpacing: '-0.03em' }}>{loading ? '' : `${formatWholeDT(over, { mode: 'ceil' })} over`}</span>
         <span style={{ fontSize: 16, fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>{subtitle}</span>
         {unlocked ? (
           <button

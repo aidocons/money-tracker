@@ -5,7 +5,7 @@ import { db, type Transaction } from '../db/schema'
 import { repo } from '../db/repo'
 import { orderByRecency } from '../domain/categories'
 import { splurgesAvailable } from '../domain/goals'
-import { formatDT, parseDT } from '../domain/money'
+import { formatWholeDT, parseDT } from '../domain/money'
 import { nowLocalISO } from '../domain/time'
 import { useWeeks } from '../hooks/useWeeks'
 import Chip from '../ui/Chip'
@@ -87,7 +87,7 @@ export function TransactionForm({
   const clamp = (n: number) => Math.max(0, Math.min(100, n))
   const greyW = allowance > 0 ? clamp(((allowance - Math.max(0, left)) / allowance) * 100) : 0
   const redW = allowance > 0 ? clamp((Math.min(value, Math.max(0, left)) / allowance) * 100) : 0
-  const hint = leftAfter >= 0 ? `${formatDT(leftAfter)} left after` : `${formatDT(-leftAfter)} over`
+  const hint = leftAfter >= 0 ? `${formatWholeDT(leftAfter)} left after` : `${formatWholeDT(-leftAfter, { mode: 'ceil' })} over`
 
   const splurgeOk = counted && (splurgesAvailable(goals, transactions) > 0 || !!initial?.splurge)
   const mainGoal = goals.filter((g) => !g.archivedAt).sort((a, b) => Number(b.isMain) - Number(a.isMain))[0]

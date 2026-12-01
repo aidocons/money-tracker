@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { addDays, format, parseISO } from 'date-fns'
 import { db, type SavingsEntry } from '../db/schema'
-import { formatDT } from '../domain/money'
+import { formatDT, formatWholeDT } from '../domain/money'
 import { weekStartOf } from '../domain/weeks'
 import { useWeeks } from '../hooks/useWeeks'
 import Icon from '../ui/Icon'
@@ -14,7 +14,6 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'income', label: 'Income' }, { id: 'savings', label: 'Savings' },
 ]
 
-const whole = (m: number) => Math.floor(m / 1000).toLocaleString('en-US')
 
 function savingsName(s: SavingsEntry): string {
   switch (s.type) {
@@ -149,7 +148,7 @@ export default function History() {
         const list = groups.get(w)!
         const right = filter === 'savings'
           ? formatDT(list.reduce((s, x) => s + x.amount, 0), { sign: true })
-          : r ? `${whole(r.spent)} / ${whole(r.allowance)} DT` : ''
+          : r ? `${formatWholeDT(r.spent, { unit: false })} / ${formatWholeDT(r.allowance)}` : ''
         return (
           <section key={w} aria-label={weekTitle(w, current.weekStart)} style={{ marginBottom: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '8px 4px' }}>

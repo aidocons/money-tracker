@@ -1,12 +1,12 @@
 import { format, parseISO } from 'date-fns'
 import { useNavigate, useParams } from 'react-router-dom'
-import { formatDT } from '../domain/money'
+import { formatDT, formatWholeDT } from '../domain/money'
 import { goalDays, goalPace, goalSaved, milestones, nextMilestone, paybackRemaining, projectedDate } from '../domain/goals'
 import { nowLocalISO } from '../domain/time'
 import { useWeeks } from '../hooks/useWeeks'
 import Icon from '../ui/Icon'
 import SavedChart from './goal/SavedChart'
-import { savingsEntryName, whole } from './goal/names'
+import { savingsEntryName } from './goal/names'
 import { useGoalsData } from './goal/useGoalsData'
 
 const monthIdx = (ym: string) => +ym.slice(0, 4) * 12 + (+ym.slice(5, 7) - 1)
@@ -60,8 +60,8 @@ export default function GoalDetail() {
           )}
         </div>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 20 }}>
-          <span style={{ fontSize: 56, lineHeight: '60px', fontWeight: 800, letterSpacing: '-0.04em', fontVariantNumeric: 'tabular-nums' }}>{whole(saved)}</span>
-          <span style={{ fontSize: 20, fontWeight: 700, color: 'var(--muted)' }}>{`/ ${whole(goal.target)} DT`}</span>
+          <span style={{ fontSize: 56, lineHeight: '60px', fontWeight: 800, letterSpacing: '-0.04em', fontVariantNumeric: 'tabular-nums' }}>{formatWholeDT(saved, { unit: false })}</span>
+          <span style={{ fontSize: 20, fontWeight: 700, color: 'var(--muted)' }}>{`/ ${formatWholeDT(goal.target)}`}</span>
         </div>
         <div style={{ position: 'relative', height: 10, borderRadius: 5, background: 'var(--line)', marginTop: 18 }}>
           <div style={{ width: `${pct}%`, height: '100%', borderRadius: 5, background: 'var(--accent)' }} />
@@ -71,11 +71,11 @@ export default function GoalDetail() {
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 10, fontSize: 13, fontWeight: 500, color: 'var(--muted)' }}>
           <span>{next ? `${pct}% · next milestone ${next}%` : `${pct}%`}</span>
-          <span>{`${formatDT(remaining)} to go`}</span>
+          <span>{`${formatWholeDT(remaining, { mode: 'ceil' })} to go`}</span>
         </div>
         {owedLeft > 0 && (
           <p style={{ margin: '10px 0 0', fontSize: 13, fontWeight: 600, color: 'var(--amber)' }}>
-            {`Paid back ${formatDT(owedTotal - owedLeft)} of ${formatDT(owedTotal)}`}
+            {`Paid back ${formatWholeDT(owedTotal - owedLeft)} of ${formatWholeDT(owedTotal, { mode: 'ceil' })}`}
           </p>
         )}
       </section>
@@ -92,7 +92,7 @@ export default function GoalDetail() {
         </div>
         <span style={{ fontSize: 14, lineHeight: '20px', color: 'var(--muted)' }}>
           {date
-            ? `At your pace of about ${whole(pace)} DT a month, ${usingFallback ? 'based on your planned savings.' : 'based on the last 3 months.'}`
+            ? `At your pace of about ${formatWholeDT(pace)} a month, ${usingFallback ? 'based on your planned savings.' : 'based on the last 3 months.'}`
             : 'Add savings to see a date'}
         </span>
       </section>

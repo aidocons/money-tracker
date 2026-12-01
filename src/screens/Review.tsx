@@ -4,15 +4,14 @@ import { addDays, format, parseISO } from 'date-fns'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/schema'
 import { DEFAULT_SETTINGS, repo } from '../db/repo'
-import { formatDT } from '../domain/money'
+import { formatWholeDT } from '../domain/money'
 import { nowLocalISO } from '../domain/time'
 import { goalPace, goalSaved, projectedDate } from '../domain/goals'
-import { streak } from '../domain/weekResults'
+import { streak, sweepDue, taxDue } from '../domain/weekResults'
 import { buildFacts, templateRoast } from '../domain/roast'
 import { useWeeks } from '../hooks/useWeeks'
 import Icon from '../ui/Icon'
 
-const wholeDT = (m: number) => Math.floor(m / 1000)
 const card = { background: 'var(--card)', borderRadius: 'var(--radius-card)', boxShadow: 'var(--shadow-card)' } as const
 
 function range(weekStart: string): string {
@@ -66,9 +65,10 @@ export default function Review() {
   const facts = buildFacts(r, { categories, goal, pace, results, transactions, settings })
   const roast = templateRoast(facts, settings.tone, daySeed(r.weekStart))
   const over = r.over > 0
-  const toSweep = r.leftover - r.swept
+  const toSweep = sweepDue(r)
+  const toTax = taxDue(r)
   const showSweep = !!goal && toSweep > 0
-  const showTax = !!goal && r.taxOwed > 0
+  const showTax = !!goal && toTax > 0
   const catName = new Map(categories.map((c) => [c.id, c.name]))
   const cats = r.byCategory.slice(0, 4)
   const max = cats[0]?.amount || 1
@@ -83,7 +83,7 @@ export default function Review() {
     : ''
   const st = streak(results.slice(0, idx + 1))
   const rows: { label: string; value: string; color: string }[] = []
-  const budgetRow = next ? { label: 'Next week’s budget', value: formatDT(next.allowance), color: over ? 'var(--loss-text)' : 'var(--ink)' } : null
+  const budgetRow = next ? { label: 'Next week’s budget', value: formatWholeDT(next.allowance), color: over ? 'var(--loss-text)' : 'var(--ink)' } : null
   const goalRow = goal ? { label: `${goal.name} date`, value: dateText, color: over ? 'var(--loss-text)' : 'var(--accent-text)' } : null
   const streakRow = { label: 'Streak', value: st === 0 ? 'Back to 0' : `${st} ${st === 1 ? 'week' : 'weeks'}`, color: 'var(--ink)' }
   for (const x of over ? [budgetRow, goalRow, streakRow] : [goalRow, streakRow, budgetRow]) if (x) rows.push(x)
@@ -102,7 +102,7 @@ export default function Review() {
   const sweep = () => settle(() => db.transaction('rw', db.savings, () =>
     repo.addSavings({ goalId: goal!.id, type: 'sweep', amount: toSweep, at: nowLocalISO(), weekStart: r.weekStart })))
   const pay = () => settle(() => db.transaction('rw', db.savings, () =>
-    repo.addSavings({ goalId: goal!.id, type: 'tax', amount: r.taxOwed, at: nowLocalISO(), weekStart: r.weekStart })))
+    repo.addSavings({ goalId: goal!.id, type: 'tax', amount: toTax, at: nowLocalISO(), weekStart: r.weekStart })))
 
   const verdictColor = over ? 'var(--loss-text)' : 'var(--accent-text)'
   const nothingToSettle = !showSweep && !showTax
@@ -122,9 +122,9 @@ export default function Review() {
         </span>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 36, lineHeight: '40px', fontWeight: 800, letterSpacing: '-0.03em', color: verdictColor }}>
-            {over ? `${wholeDT(r.over)} DT over` : `${wholeDT(r.leftover)} DT saved`}
+            {over ? `${formatWholeDT(r.over, { mode: 'ceil' })} over` : `${formatWholeDT(r.leftover)} saved`}
           </span>
-          <span style={{ fontSize: 15, fontWeight: 500, color: 'var(--muted)' }}>{wholeDT(r.spent)} of {wholeDT(r.allowance)} DT spent</span>
+          <span style={{ fontSize: 15, fontWeight: 500, color: 'var(--muted)' }}>{formatWholeDT(r.spent, { unit: false })} of {formatWholeDT(r.allowance)} spent</span>
         </div>
       </section>
 
@@ -143,7 +143,7 @@ export default function Review() {
             <div key={c.categoryId} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15 }}>
                 <span style={{ fontWeight: 500 }}>{catName.get(c.categoryId) ?? 'Other'}</span>
-                <span style={{ fontWeight: 600 }}>{wholeDT(c.amount)} DT</span>
+                <span style={{ fontWeight: 600 }}>{formatWholeDT(c.amount)}</span>
               </div>
               <div style={{ height: 8, borderRadius: 4, background: 'var(--line)' }}>
                 <div style={{ width: `${Math.round((c.amount / max) * 100)}%`, height: '100%', borderRadius: 4, background: over ? 'var(--ink)' : 'var(--accent)' }} />
@@ -166,15 +166,15 @@ export default function Review() {
         {error && <p role="alert" style={{ margin: 0, color: 'var(--loss-text)', fontSize: 14, fontWeight: 600 }}>{error}</p>}
         {showSweep && (
           <button type="button" disabled={busy} onClick={sweep} style={buttonStyle('var(--accent-text)')}>
-            Move {formatDT(toSweep)} to {goal!.name}
+            Move {formatWholeDT(toSweep)} to {goal!.name}
           </button>
         )}
         {showTax && (
           <button type="button" disabled={busy} onClick={pay} style={buttonStyle('var(--ink)')}>
-            Pay {formatDT(r.taxOwed)} overspend tax
+            Pay {formatWholeDT(toTax, { mode: 'ceil' })} overspend tax
           </button>
         )}
-        {!goal && (r.leftover > 0 || r.taxOwed > 0) && (
+        {!goal && (toSweep > 0 || toTax > 0) && (
           <p style={{ margin: 0, color: 'var(--muted)', fontSize: 15 }}>Set a goal to move leftovers.</p>
         )}
         {(over || nothingToSettle) && (

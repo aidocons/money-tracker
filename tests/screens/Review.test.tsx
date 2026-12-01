@@ -48,28 +48,29 @@ describe('Review', () => {
     await db.transactions.add({ id: 't1', kind: 'spend', amount: 100000, categoryId: 'c1', at: '2026-11-18T13:00:00', createdAt: stamp, updatedAt: stamp })
     renderReview()
     expect(await screen.findByText('Week 47 review')).toBeInTheDocument()
-    const btn = await screen.findByRole('button', { name: /^Move [\d.]+ DT to The car$/ })
+    // leftover 21.333 DT is floored to whole DT for display and for the entry
+    const btn = await screen.findByRole('button', { name: 'Move 21 DT to The car' })
     const user = userEvent.setup()
     await user.click(btn)
     await vi.waitFor(async () => expect(await db.savings.count()).toBe(1))
     const [entry] = await db.savings.toArray()
     expect(entry).toMatchObject({ type: 'sweep', goalId: 'g1', weekStart: '2026-11-16' })
-    expect(entry.amount).toBeGreaterThan(0)
+    expect(entry.amount).toBe(21000)
     await vi.waitFor(() => expect(screen.queryByRole('button', { name: /^Move/ })).toBeNull())
   })
 
   it('tax button appears only when tax is on and owed', async () => {
     await seed(200000, false) // over, tax off
     const first = renderReview()
-    expect(await screen.findByText(/^\d+ DT over$/)).toBeInTheDocument()
+    expect(await screen.findByText('79 DT over')).toBeInTheDocument() // 78.667 owed rounds up
     expect(screen.queryByRole('button', { name: /overspend tax/ })).toBeNull()
     expect(screen.getByRole('button', { name: 'Got it' })).toBeInTheDocument()
     first.unmount()
     await db.settings.put({ ...DEFAULT_SETTINGS, onboarded: true, overspendTax: { on: true, percent: 15 } })
     renderReview()
-    const pay = await screen.findByRole('button', { name: /^Pay [\d.]+ DT overspend tax$/ })
+    const pay = await screen.findByRole('button', { name: 'Pay 12 DT overspend tax' }) // 11.8 rounds up
     await userEvent.setup().click(pay)
-    await vi.waitFor(async () => expect((await db.savings.toArray())[0]).toMatchObject({ type: 'tax', goalId: 'g1', weekStart: '2026-11-16' }))
+    await vi.waitFor(async () => expect((await db.savings.toArray())[0]).toMatchObject({ type: 'tax', amount: 12000, goalId: 'g1', weekStart: '2026-11-16' }))
     await vi.waitFor(() => expect(screen.queryByRole('button', { name: /overspend tax/ })).toBeNull())
   })
 

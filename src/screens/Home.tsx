@@ -4,17 +4,16 @@ import { format, parseISO, subDays } from 'date-fns'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Transaction } from '../db/schema'
 import { DEFAULT_SETTINGS } from '../db/repo'
-import { formatDT } from '../domain/money'
+import { formatDT, formatWholeDT, wholeDT } from '../domain/money'
 import { nowLocalISO } from '../domain/time'
 import { weekDays } from '../domain/weeks'
 import { goalDays, goalPace, goalSaved, projectedDate } from '../domain/goals'
 import { deferredWeeks, weekNeedingVideo } from '../domain/videos'
 import { useWeeks } from '../hooks/useWeeks'
+import { sweepDue, taxDue } from '../domain/weekResults'
 import WeekChart from './home/WeekChart'
 import Card from '../ui/Card'
 import Icon from '../ui/Icon'
-
-const wholeDT = (m: number) => Math.floor(m / 1000)
 
 function dayLabel(key: string, today: string): string {
   if (key === today) return 'Today'
@@ -49,7 +48,7 @@ export default function Home() {
       return
     }
     const last = [...results].reverse().find((r) => r.closed)
-    if (!last || (last.leftover - last.swept <= 0 && last.taxOwed <= 0)) return
+    if (!last || (sweepDue(last) <= 0 && taxDue(last) <= 0)) return
     redirected.current = true
     void (async () => {
       const settledAt = await db.transaction('rw', db.weekMeta, () =>
@@ -79,9 +78,9 @@ export default function Home() {
   const shownLeft = wholeDT(Math.max(0, left))
   let status: string
   let statusColor = 'var(--accent-text)'
-  if (left > 0) status = `On track · ${wholeDT(left / remaining)} DT a day till Sunday`
+  if (left > 0) status = `On track · ${formatWholeDT(left / remaining)} a day till Sunday`
   else if (current.over > 0) {
-    status = `${wholeDT(current.over)} DT over`
+    status = `${formatWholeDT(current.over, { mode: 'ceil' })} over`
     statusColor = 'var(--loss-text)'
   } else status = '0 DT a day till Sunday'
 
@@ -117,7 +116,7 @@ export default function Home() {
           <div style={{ width: `${pct}%`, height: '100%', borderRadius: 4, background: 'var(--accent)' }} />
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, fontWeight: 500, color: 'var(--muted)' }}>
-          <span>{formatDT(saved).replace(' DT', '')} / {formatDT(goal.target)}</span>
+          <span>{formatWholeDT(saved, { unit: false })} / {formatWholeDT(goal.target)}</span>
           <span>
             {proj ? format(parseISO(`${proj}-01`), 'MMM yyyy') : '—'}{' '}
             {days_ > 0 && (
@@ -166,7 +165,7 @@ export default function Home() {
           <span data-testid="left-number" style={{ fontSize: 80, lineHeight: '84px', fontWeight: 800, letterSpacing: '-0.04em' }}>
             {shownLeft}
           </span>
-          <span style={{ fontSize: 24, fontWeight: 700, color: 'var(--muted)' }}>/ {wholeDT(current.allowance)} DT</span>
+          <span style={{ fontSize: 24, fontWeight: 700, color: 'var(--muted)' }}>/ {formatWholeDT(current.allowance)}</span>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, marginTop: 18 }}>
           {days.map((d, i) => (

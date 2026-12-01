@@ -11,4 +11,3 @@ export function savingsEntryName(s: SavingsEntry): string {
   }
 }
 
-export const whole = (m: number) => Math.round(m / 1000).toLocaleString('en-US')

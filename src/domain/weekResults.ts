@@ -120,3 +120,13 @@ export function streak(results: WeekResult[]): number {
   }
   return n
 }
+
+/** Leftover still to sweep, floored to whole DT (what the sweep writes and what decides if one is due). */
+export function sweepDue(r: WeekResult): number {
+  return Math.floor(Math.max(0, r.leftover - r.swept) / 1000) * 1000
+}
+
+/** Overspend tax still owed, rounded up to whole DT (what the tax payment writes). */
+export function taxDue(r: WeekResult): number {
+  return Math.ceil(Math.max(0, r.taxOwed) / 1000) * 1000
+}
