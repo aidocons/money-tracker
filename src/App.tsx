@@ -34,6 +34,7 @@ export default function App() {
         <Route path="/goals" element={<Goals />} />
         <Route path="/goals/:id" element={<GoalDetail />} />
         <Route path="/goals/:id/:action" element={<SavingsAction />} />
+        <Route path="/savings/reconcile" element={<SavingsAction mode="reconcile" />} />
         <Route path="/review/:weekStart?" element={<Review />} />
         <Route path="/overspend/:weekStart" element={<Overspend />} />
         <Route path="/budget" element={<Budget />} />
