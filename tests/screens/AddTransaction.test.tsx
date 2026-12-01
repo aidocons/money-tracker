@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -86,5 +86,47 @@ describe('AddTransaction', () => {
     await user.click(screen.getByRole('switch', { name: 'Outside weekly budget' }))
     expect(screen.queryByText(/of this week's budget/)).not.toBeInTheDocument()
     expect(screen.getByText("Won't touch your weekly money")).toBeInTheDocument()
+  })
+
+  describe('income put-toward-goal sheet', () => {
+    async function logIncome(user: ReturnType<typeof userEvent.setup>) {
+      await db.goals.add({ id: 'g1', name: 'The car', target: 30000000, isMain: true, savingsShare: 100, createdAt: stamp, updatedAt: stamp })
+      renderAdd()
+      await user.click(await screen.findByRole('button', { name: 'Income' }))
+      await user.click(screen.getByRole('button', { name: '1' }))
+      await user.click(screen.getByRole('button', { name: '0' }))
+      await user.click(screen.getByRole('button', { name: '0' }))
+      await user.click(screen.getByRole('button', { name: /^Add 100 DT$/ }))
+      await screen.findByText('Put some of this toward The car?')
+    }
+
+    it('a double tap transfers once', async () => {
+      const user = userEvent.setup()
+      await logIncome(user)
+      const btn = screen.getByRole('button', { name: '10%' })
+      // two taps in the same tick, before the first write resolves
+      fireEvent.click(btn)
+      fireEvent.click(btn)
+      expect(await screen.findByText('HOME')).toBeInTheDocument()
+      const sav = await db.savings.toArray()
+      expect(sav).toHaveLength(1)
+      expect(sav[0]).toMatchObject({ type: 'transfer', amount: 10000, goalId: 'g1' })
+    })
+
+    it('an invalid custom value shows an inline error and keeps the sheet open', async () => {
+      const user = userEvent.setup()
+      await logIncome(user)
+      await user.click(screen.getByRole('button', { name: 'Custom' }))
+      await user.type(screen.getByLabelText('Custom amount'), 'abc')
+      await user.click(screen.getByRole('button', { name: 'Add' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Enter an amount above 0')
+      expect(screen.queryByText('HOME')).toBeNull()
+      expect(await db.savings.count()).toBe(0)
+      await user.clear(screen.getByLabelText('Custom amount'))
+      await user.type(screen.getByLabelText('Custom amount'), '15')
+      await user.click(screen.getByRole('button', { name: 'Add' }))
+      expect(await screen.findByText('HOME')).toBeInTheDocument()
+      expect((await db.savings.toArray())[0]).toMatchObject({ amount: 15000 })
+    })
   })
 })

@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import { useNavigate, useParams } from 'react-router-dom'
 import { formatDT, formatWholeDT } from '../domain/money'
@@ -5,17 +6,24 @@ import { goalDays, goalPace, goalSaved, milestones, nextMilestone, paybackRemain
 import { nowLocalISO } from '../domain/time'
 import { useWeeks } from '../hooks/useWeeks'
 import Icon from '../ui/Icon'
+import Sheet from '../ui/Sheet'
+import { db, type SavingsEntry } from '../db/schema'
 import SavedChart from './goal/SavedChart'
 import { savingsEntryName } from './goal/names'
 import { useGoalsData } from './goal/useGoalsData'
 
 const monthIdx = (ym: string) => +ym.slice(0, 4) * 12 + (+ym.slice(5, 7) - 1)
+const DELETABLE: SavingsEntry['type'][] = ['transfer', 'sweep', 'tax']
+const SHEET_BTN = { width: '100%', height: 48, border: 0, borderRadius: 14, font: '700 16px Inter, sans-serif', cursor: 'pointer' } as const
 
 export default function GoalDetail() {
   const navigate = useNavigate()
   const { id } = useParams()
   const data = useGoalsData()
   const { current } = useWeeks()
+  const [toDelete, setToDelete] = useState<SavingsEntry | null>(null)
+  const [deleteError, setDeleteError] = useState('')
+  const deleting = useRef(false)
   if (!data) return <main className="screen" />
   const goal = data.goals.find((g) => g.id === id)
   if (!goal) return <main className="screen"><p style={{ color: 'var(--muted)' }}>Goal not found</p></main>
@@ -38,6 +46,20 @@ export default function GoalDetail() {
   if (goal.isMain) {
     delta = current.over > 0 ? goalDays(current.over, pace) : -goalDays(Math.max(0, current.left), pace)
   }
+
+  async function removeEntry() {
+    if (!toDelete || deleting.current) return
+    deleting.current = true
+    try {
+      await db.savings.delete(toDelete.id)
+      setToDelete(null)
+    } catch {
+      setDeleteError('Could not delete. Try again.')
+    } finally {
+      deleting.current = false
+    }
+  }
+  const closeDelete = () => { setToDelete(null); setDeleteError('') }
 
   const card = { margin: '24px 16px 0', background: 'var(--card)', borderRadius: 24, padding: '18px 20px', boxShadow: 'var(--shadow-card)', display: 'flex', flexDirection: 'column', gap: 6 } as const
 
@@ -120,13 +142,36 @@ export default function GoalDetail() {
                   {e.reason ? `${e.reason} · ` : ''}{format(parseISO(e.at), 'd MMM')}
                 </span>
               </div>
-              <span style={{ fontSize: 16, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: e.amount > 0 ? '#047857' : 'var(--ink)' }}>
-                {formatDT(e.amount, { sign: true })}
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <span style={{ fontSize: 16, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: e.amount > 0 ? '#047857' : 'var(--ink)' }}>
+                  {formatDT(e.amount, { sign: true })}
+                </span>
+                {DELETABLE.includes(e.type) && (
+                  <button
+                    type="button" aria-label={`Delete ${savingsEntryName(e)}`} onClick={() => setToDelete(e)}
+                    style={{ width: 36, height: 36, marginRight: -8, border: 0, background: 'none', color: 'var(--faint)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    <Icon name="delete" size={18} />
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </div>
       </section>
+
+      <Sheet open={toDelete !== null} onClose={closeDelete} title="Delete this entry?">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {toDelete && (
+            <p style={{ margin: '0 0 8px', color: 'var(--muted)', fontSize: 15 }}>
+              {`${savingsEntryName(toDelete)} · ${formatDT(toDelete.amount, { sign: true })}`}
+            </p>
+          )}
+          {deleteError && <p role="alert" style={{ margin: 0, color: 'var(--loss-text)', fontSize: 14, fontWeight: 600 }}>{deleteError}</p>}
+          <button type="button" style={{ ...SHEET_BTN, background: '#DC2626', color: '#fff' }} onClick={() => void removeEntry()}>Delete</button>
+          <button type="button" style={{ ...SHEET_BTN, background: 'transparent', color: 'var(--muted)' }} onClick={closeDelete}>Cancel</button>
+        </div>
+      </Sheet>
     </main>
   )
 }

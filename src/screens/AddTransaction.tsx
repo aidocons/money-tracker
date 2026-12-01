@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Transaction } from '../db/schema'
@@ -66,6 +66,9 @@ export function TransactionForm({
   const [incomeAmount, setIncomeAmount] = useState<number | null>(null)
   const [custom, setCustom] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const transferring = useRef(false)
+  const [moving, setMoving] = useState(false)
+  const [transferError, setTransferError] = useState('')
 
   if (!data || loading) return <main className="screen" />
   const { categories, goals, transactions } = data
@@ -131,9 +134,24 @@ export function TransactionForm({
   }
 
   const transfer = async (amt: number) => {
+    if (transferring.current) return
     if (!mainGoal || amt <= 0) return onSaved()
-    await repo.addSavings({ goalId: mainGoal.id, type: 'transfer', amount: amt, at: nowLocalISO() })
-    onSaved()
+    transferring.current = true
+    setMoving(true)
+    try {
+      await repo.addSavings({ goalId: mainGoal.id, type: 'transfer', amount: amt, at: nowLocalISO() })
+      onSaved()
+    } catch {
+      transferring.current = false
+      setMoving(false)
+      setTransferError('Could not save. Try again.')
+    }
+  }
+  const transferCustom = () => {
+    const v = parseDT(custom ?? '')
+    if (v === null || v <= 0) return setTransferError('Enter an amount above 0')
+    setTransferError('')
+    void transfer(v)
   }
 
   const addCategory = async (name: string) => {
@@ -276,19 +294,23 @@ export function TransactionForm({
         {custom === null ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {[10, 25].map((p) => (
-              <button key={p} type="button" style={BTN} onClick={() => transfer(Math.round(((incomeAmount ?? 0) * p) / 100))}>{p}%</button>
+              <button key={p} type="button" style={BTN} disabled={moving} onClick={() => void transfer(Math.round(((incomeAmount ?? 0) * p) / 100))}>{p}%</button>
             ))}
-            <button type="button" style={BTN} onClick={() => setCustom('')}>Custom</button>
-            <button type="button" style={{ ...BTN, background: 'transparent', color: 'var(--muted)' }} onClick={onSaved}>Not now</button>
+            <button type="button" style={BTN} disabled={moving} onClick={() => { setTransferError(''); setCustom('') }}>Custom</button>
+            <button type="button" style={{ ...BTN, background: 'transparent', color: 'var(--muted)' }} disabled={moving} onClick={onSaved}>Not now</button>
+            {transferError && <p role="alert" style={{ margin: 0, color: 'var(--loss-text)', fontSize: 14, fontWeight: 600 }}>{transferError}</p>}
           </div>
         ) : (
-          <div style={{ display: 'flex', gap: 8 }}>
-            <input
-              type="text" inputMode="decimal" placeholder="Amount in DT" aria-label="Custom amount" value={custom}
-              onChange={(e) => setCustom(e.target.value)}
-              style={{ flexGrow: 1, height: 46, borderRadius: 14, border: '1px solid var(--line)', padding: '0 14px', font: '500 16px Inter, sans-serif' }}
-            />
-            <button type="button" style={{ ...BTN, width: 'auto', padding: '0 18px' }} onClick={() => transfer(parseDT(custom) ?? 0)}>Add</button>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                type="text" inputMode="decimal" placeholder="Amount in DT" aria-label="Custom amount" value={custom}
+                onChange={(e) => { setCustom(e.target.value); setTransferError('') }}
+                style={{ flexGrow: 1, height: 46, borderRadius: 14, border: '1px solid var(--line)', padding: '0 14px', font: '500 16px Inter, sans-serif' }}
+              />
+              <button type="button" style={{ ...BTN, width: 'auto', padding: '0 18px' }} disabled={moving} onClick={transferCustom}>Add</button>
+            </div>
+            {transferError && <p role="alert" style={{ margin: 0, color: 'var(--loss-text)', fontSize: 14, fontWeight: 600 }}>{transferError}</p>}
           </div>
         )}
       </Sheet>
