@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { format, parseISO, subDays } from 'date-fns'
 import { db, type Transaction } from '../db/schema'
 import { repo } from '../db/repo'
 import { orderByRecency } from '../domain/categories'
@@ -22,6 +23,13 @@ export interface TransactionFormInitial {
   outside?: Transaction['outside']
   note?: string
   splurge?: boolean
+  at?: string // ISO local datetime of the transaction being edited
+}
+
+function dateLabel(date: string, today: string): string {
+  if (date === today) return 'Today'
+  if (date === format(subDays(parseISO(today), 1), 'yyyy-MM-dd')) return 'Yesterday'
+  return format(parseISO(date), 'EEE d MMM')
 }
 
 /** Millimes -> keypad string ("14", "12.5"). */
@@ -66,6 +74,9 @@ export function TransactionForm({
   const [incomeAmount, setIncomeAmount] = useState<number | null>(null)
   const [custom, setCustom] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  // Spend date: defaults to today (no extra tap); the time is now, or the original time when editing.
+  const [date, setDate] = useState(() => (initial?.at ?? nowLocalISO()).slice(0, 10))
+  const [datePicker, setDatePicker] = useState(false)
   const transferring = useRef(false)
   const [moving, setMoving] = useState(false)
   const [transferError, setTransferError] = useState('')
@@ -79,6 +90,8 @@ export function TransactionForm({
   const inTop = !!selected && top.some((c) => c.id === selected.id)
 
   const value = parseDT(amount) ?? 0
+  const today = nowLocalISO().slice(0, 10)
+  const yesterday = format(subDays(parseISO(today), 1), 'yyyy-MM-dd')
   const isSpend = kind === 'spend'
   const outside = isSpend && outsideOn
   const counted = isSpend && !outside
@@ -103,8 +116,10 @@ export function TransactionForm({
   const save = async () => {
     if (saving || value <= 0 || !selected) return
     setSaving(true)
+    const at = `${date}T${(initial?.at ?? nowLocalISO()).slice(11)}`
     if (editId) {
       await repo.updateTransaction(editId, {
+        at,
         kind,
         amount: value,
         categoryId: selected.id,
@@ -115,7 +130,6 @@ export function TransactionForm({
       onSaved()
       return
     }
-    const at = nowLocalISO()
     await repo.addTransaction({
       kind,
       amount: value,
@@ -208,7 +222,34 @@ export function TransactionForm({
         )}
       </div>
 
-      <div role="radiogroup" aria-label="Category" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 20 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, marginTop: 12 }}>
+        <button
+          type="button" aria-label={`Date: ${dateLabel(date, today)}`} aria-expanded={datePicker} onClick={() => setDatePicker(!datePicker)}
+          style={{ height: 30, padding: '0 12px', borderRadius: 999, border: '1px solid var(--line)', background: 'var(--card)', color: 'var(--ink)', font: '600 13px Inter, sans-serif', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+        >
+          {dateLabel(date, today)}
+          <Icon name="chevron-down" size={14} strokeWidth={2.2} />
+        </button>
+        {datePicker && (
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            {[{ l: 'Today', d: today }, { l: 'Yesterday', d: yesterday }].map((o) => (
+              <button
+                key={o.l} type="button" aria-pressed={date === o.d} onClick={() => { setDate(o.d); setDatePicker(false) }}
+                style={{ height: 32, padding: '0 12px', borderRadius: 10, font: '600 13px Inter, sans-serif', cursor: 'pointer', border: date === o.d ? '2px solid var(--ink)' : '1px solid var(--line)', background: 'var(--card)', color: 'var(--ink)' }}
+              >
+                {o.l}
+              </button>
+            ))}
+            <input
+              type="date" aria-label="Pick a date" value={date} max={today}
+              onChange={(e) => { if (e.target.value) { setDate(e.target.value); setDatePicker(false) } }}
+              style={{ height: 32, borderRadius: 10, border: '1px solid var(--line)', padding: '0 8px', font: '500 13px Inter, sans-serif', background: 'var(--card)', color: 'var(--ink)' }}
+            />
+          </div>
+        )}
+      </div>
+
+      <div role="radiogroup" aria-label="Category" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 12 }}>
         {top.map((c) => (
           <span key={c.id} role="radio" aria-checked={c.id === selected?.id} aria-label={c.name} onClick={() => setPickedId(c.id)} style={{ display: 'contents' }}>
             <Chip selected={c.id === selected?.id}>{c.name}</Chip>
@@ -337,7 +378,7 @@ export default function AddTransaction() {
         editId={editId}
         initial={{
           kind: tx.kind, amount: toKeypad(tx.amount), categoryId: tx.categoryId, outside: tx.outside,
-          note: tx.note, splurge: tx.splurge,
+          note: tx.note, splurge: tx.splurge, at: tx.at,
         }}
         onSaved={() => navigate('/history', { replace: true })}
         onClose={() => navigate('/history')}

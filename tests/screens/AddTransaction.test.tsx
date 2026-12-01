@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AddTransaction from '../../src/screens/AddTransaction'
 import { db } from '../../src/db/schema'
 import { DEFAULT_SETTINGS } from '../../src/db/repo'
+import { computeWeeks } from '../../src/domain/weekResults'
 
 const stamp = '2026-11-01T00:00:00'
 
@@ -86,6 +87,50 @@ describe('AddTransaction', () => {
     await user.click(screen.getByRole('switch', { name: 'Outside weekly budget' }))
     expect(screen.queryByText(/of this week's budget/)).not.toBeInTheDocument()
     expect(screen.getByText("Won't touch your weekly money")).toBeInTheDocument()
+  })
+
+  it('defaults to Today without an extra tap', async () => {
+    renderAdd()
+    expect(await screen.findByRole('button', { name: 'Date: Today' })).toBeInTheDocument()
+  })
+
+  it('logging with Yesterday on a Monday lands in the previous week', async () => {
+    vi.setSystemTime(new Date(2026, 10, 30, 12, 0)) // Monday 30 Nov
+    const user = userEvent.setup()
+    renderAdd()
+    await user.click(await screen.findByRole('button', { name: 'Date: Today' }))
+    await user.click(screen.getByRole('button', { name: 'Yesterday' }))
+    expect(screen.getByRole('button', { name: 'Date: Yesterday' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '1' }))
+    await user.click(screen.getByRole('button', { name: '4' }))
+    await user.click(screen.getByRole('button', { name: /^Save 14 DT$/ }))
+    expect(await screen.findByText('HOME')).toBeInTheDocument()
+    const [tx] = await db.transactions.toArray()
+    expect(tx.at).toBe('2026-11-29T12:00:00')
+    const results = computeWeeks({
+      transactions: [tx], savings: [], budgetChanges: await db.budgetChanges.toArray(), settings: DEFAULT_SETTINGS,
+      weekMeta: [], firstWeek: '2026-11-23', today: '2026-11-30',
+    })
+    expect(results.find((r) => r.weekStart === '2026-11-23')!.spent).toBe(14000)
+    expect(results.find((r) => r.weekStart === '2026-11-30')!.spent).toBe(0)
+  })
+
+  it('editing keeps the original time when changing the date', async () => {
+    await db.transactions.add({ id: 't9', kind: 'spend', amount: 5000, categoryId: 'c0', at: '2026-11-26T09:15:00', createdAt: stamp, updatedAt: stamp })
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/add?edit=t9']}>
+        <Routes>
+          <Route path="/history" element={<div>HISTORY</div>} />
+          <Route path="/add" element={<AddTransaction />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await user.click(await screen.findByRole('button', { name: 'Date: Today' }))
+    fireEvent.change(screen.getByLabelText('Pick a date'), { target: { value: '2026-11-20' } })
+    await user.click(screen.getByRole('button', { name: /^Save 5 DT$/ }))
+    expect(await screen.findByText('HISTORY')).toBeInTheDocument()
+    expect((await db.transactions.get('t9'))!.at).toBe('2026-11-20T09:15:00')
   })
 
   describe('income put-toward-goal sheet', () => {
