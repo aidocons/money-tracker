@@ -9,6 +9,7 @@ import SavingsAction from './screens/SavingsAction'
 import Review from './screens/Review'
 import Overspend from './screens/Overspend'
 import Budget from './screens/Budget'
+import BudgetCategories from './screens/BudgetCategories'
 import Settings from './screens/Settings'
 import Onboarding from './screens/Onboarding'
 
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="/review/:weekStart?" element={<Review />} />
         <Route path="/overspend/:weekStart" element={<Overspend />} />
         <Route path="/budget" element={<Budget />} />
+        <Route path="/budget/categories" element={<BudgetCategories />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/onboarding" element={<Onboarding />} />
       </Routes>
