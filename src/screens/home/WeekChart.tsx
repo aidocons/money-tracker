@@ -1,14 +1,21 @@
 import { format, parseISO } from 'date-fns'
 import type { WeekResult } from '../../domain/weekResults'
-import { formatDT } from '../../domain/money'
+import { formatDT, formatWholeDT } from '../../domain/money'
 import Card from '../../ui/Card'
 
-const dt = (m: number) => Math.round(m / 1000)
+const PLOT = 86 // px for the tallest reference value
 
-export default function WeekChart({ results, limit }: { results: WeekResult[]; limit: number }) {
+export default function WeekChart({ results }: { results: WeekResult[] }) {
   const weeks = results.slice(-8)
-  const scale = limit > 0 ? 64 / limit : 0
-  const limitLabel = formatDT(limit)
+  // The limit is the current week's base allowance (carry-over can push its allowance to 0).
+  const limit = weeks.length ? weeks[weeks.length - 1].base : 0
+  // Scale against a positive reference so bars never flatten (all values in millimes).
+  const ref = Math.max(limit, ...weeks.map((w) => w.base), ...weeks.map((w) => w.spent))
+  const scale = ref > 0 ? PLOT / ref : 0
+  const limitBottom = Math.round(limit * scale)
+  const limitLabel = formatWholeDT(limit)
+  // Right-align: the current week is always the last of 8 columns.
+  const pad = 8 - weeks.length
   return (
     <Card style={{ margin: '12px 16px 0', padding: '18px 20px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
       <figure aria-label={`Spent per week, last 8 weeks, against the ${limitLabel} limit`} style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -20,19 +27,20 @@ export default function WeekChart({ results, limit }: { results: WeekResult[]; l
           </span>
         </figcaption>
         <div style={{ position: 'relative', height: 100, borderBottom: '1px solid var(--line)' }}>
-          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 64, borderTop: '1px solid var(--faint)' }} />
+          {limit > 0 && <div style={{ position: 'absolute', left: 0, right: 0, bottom: limitBottom, borderTop: '1px solid var(--faint)' }} />}
           <div style={{ position: 'absolute', inset: 0, display: 'grid', gridTemplateColumns: 'repeat(8, minmax(0, 1fr))', alignItems: 'end' }}>
+            {Array.from({ length: pad }, (_, i) => <div key={`pad-${i}`} data-testid="week-col" />)}
             {weeks.map((w, i) => {
               const now = i === weeks.length - 1
               const over = w.over > 0
-              const h = Math.min(86, Math.round(dt(w.spent) * scale))
+              const h = Math.min(PLOT, Math.round(w.spent * scale))
               const tip = now
                 ? `This week so far: ${formatDT(w.spent)}`
                 : `Week of ${format(parseISO(w.weekStart), 'd MMM')}: ${formatDT(w.spent)}`
               return (
-                <div key={w.weekStart} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 3, height: '100%' }}>
+                <div key={w.weekStart} data-testid="week-col" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 3, height: '100%' }}>
                   <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--loss-text)', height: 13 }}>
-                    {over ? `+${dt(w.over)}` : ''}
+                    {over ? formatWholeDT(w.over, { mode: 'ceil', sign: true, unit: false }) : ''}
                   </span>
                   <div
                     title={tip}

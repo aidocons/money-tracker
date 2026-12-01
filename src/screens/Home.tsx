@@ -177,7 +177,7 @@ export default function Home() {
       </section>
 
       {goalCard}
-      <WeekChart results={results} limit={current.allowance} />
+      <WeekChart results={results} />
 
       {byDay.has(today) ? null : (
         <p style={{ margin: '28px 36px 0', color: 'var(--muted)', fontSize: 15 }}>Nothing logged today.</p>
