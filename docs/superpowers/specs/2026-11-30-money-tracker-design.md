@@ -1,6 +1,6 @@
 # Money Tracker — App Description & Design
 
-*Status: draft for approval · 2026-11-30*
+*Status: approved 2026-11-30 · screens approved 2026-12-01 (see `docs/design/`)*
 
 ## 1. What this is and why
 
@@ -97,6 +97,8 @@ The real problem it solves: the owner overspends on **food, dating and "acting r
 
 - **Weekly review ("roast")**: generated from the week's facts — totals by category, allowance vs spent, overspend, goal-days gained/lost, streak, emergency count, month-to-date comparisons. Harsh-with-facts, not generic insults.
 - **Tone setting**: Gentle / Direct / Brutal (default: Direct).
+  - **Brutal** is a tough-love "hustle coach" voice, as harsh as the owner asked for: calls the owner broke, a loser with their wallet, mocks "acting rich", contrasts winners stacking money with the owner stacking receipts. Mocking sarcasm throughout, as if the coach is laughing at the owner ("Haha. Who were you trying to impress, the waiter?", fake applause for tiny wins: "Should we throw you a parade?"). Short punchy sentences, always anchored to that week's real numbers (DT spent, category, goal-days lost, repeat offences).
+  - Guardrails for every tone: insults target spending behaviour only — never appearance, family, religion, gender or other identity; no slurs; no self-harm or hopelessness themes ("you'll never make it" is out, "you're broke because of this" is in); never mentions emergencies as failures. The prompt must not name or imitate a real public figure.
 - Delivered as a **Monday morning push notification** (default 08:00, configurable) covering the closed week — moved from Sunday evening so it reflects the whole week *(Claude's call)* — and shown in full on an in-app **Weekly Review** screen.
 - **Never** in the logging flow.
 - **Fallback**: if Gemini is unavailable, rate-limited or not configured, use a bundled set of pre-written templates per tone, filled with the same facts. The app must be fully usable with no AI.
@@ -155,7 +157,11 @@ Workers KV         → push subscription + latest weekly summary
 - **Settings**: tone, overspend tax on/off + %, splurge amount, emergency threshold, notification times, Worker token, backup export/import.
 - **Onboarding**: install-to-home-screen guidance (iOS), first goal, budget, notification permission.
 
-Visual design comes next via Claude Design and `/impeccable`; this document only fixes what each screen must contain.
+Approved designs: `docs/design/screens/` (snapshots of the Claude Design canvas). Decisions made during design:
+- Home: big "left this week" number with a 7-day bar, main goal card, "Spent per week" bar chart (last 8 weeks vs the weekly limit, over-budget weeks red with "+X"), spends grouped by day, scrollable; + button in the centre of the tab bar (Home, Goals, +, Review, Budget).
+- Add transaction: category chips show the 5 most recently used, then "Other ▾", which opens a Categories sheet (all categories sorted by last use + create a new one). Under the amount: a bar and "X% of this week's budget · Y DT left after". Save button is red for a spend, green for income.
+- Line icons only (no 3D icons); clean, minimal, one left edge.
+- Weekly review Brutal copy: sarcastic, laughing at the owner (see §5).
 
 ## 9. Approaches considered
 

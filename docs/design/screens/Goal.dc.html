@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Goalpost · The car</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#047857}a:hover{color:#065F46}
+::selection{background:#A7F3D0;color:#111827}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F5F7; font-family: Inter, system-ui, sans-serif; color: #111827; position: relative; overflow: hidden; font-variant-numeric: tabular-nums">
+  <div style="position: absolute; inset: 0; overflow-y: auto">
+
+    <div style="padding: 54px 8px 0; display: flex; align-items: center; justify-content: space-between">
+      <a href="Main.dc.html" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #111827">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+      </a>
+      <a href="#" aria-label="Edit goal" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #111827">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>
+      </a>
+    </div>
+
+    <section aria-label="Progress" style="padding: 8px 36px 0; display: flex; flex-direction: column">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 40px; height: 40px; border-radius: 12px; background: #ECFDF5; color: #047857; display: flex; align-items: center; justify-content: center">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17H3v-5l2-5h11l3 5h2v5h-2"></path><path d="M3 12h18"></path><circle cx="7.5" cy="17" r="2"></circle><circle cx="16.5" cy="17" r="2"></circle><path d="M9.5 17h5"></path></svg>
+        </span>
+        <h1 style="margin: 0; font-size: 22px; font-weight: 700">The car</h1>
+        <span style="margin-left: auto; font-size: 13px; font-weight: 600; color: #047857; background: #ECFDF5; border-radius: 999px; padding: 5px 10px">Main goal</span>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 8px; margin-top: 20px">
+        <span style="font-size: 56px; line-height: 60px; font-weight: 800; letter-spacing: -0.04em">12,300</span>
+        <span style="font-size: 20px; font-weight: 700; color: #6B7280">/ 30,000 DT</span>
+      </div>
+      <div style="position: relative; height: 10px; border-radius: 5px; background: #E5E7EB; margin-top: 18px">
+        <div style="width: 41%; height: 100%; border-radius: 5px; background: #10B981"></div>
+        <sc-for list="{{marks}}" as="m" hint-placeholder-count="5">
+          <div style="position: absolute; top: -3px; left: {{m.left}}%; width: 4px; height: 16px; border-radius: 2px; margin-left: -2px; background: {{m.fill}}; box-shadow: 0 0 0 2px #F4F5F7"></div>
+        </sc-for>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 13px; font-weight: 500; color: #6B7280">
+        <span>41% · next milestone 50%</span>
+        <span>17,700 to go</span>
+      </div>
+    </section>
+
+    <section aria-label="Projected date" style="margin: 24px 16px 0; background: #FFFFFF; border-radius: 24px; padding: 18px 20px; box-shadow: 0 2px 8px rgba(17,24,39,0.05); display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 15px; font-weight: 500; color: #6B7280">You get there</span>
+      <div style="display: flex; align-items: baseline; justify-content: space-between">
+        <span style="font-size: 30px; font-weight: 800; letter-spacing: -0.02em">Aug 2028</span>
+        <span style="font-size: 14px; font-weight: 600; color: #B42318">+4 days this week</span>
+      </div>
+      <span style="font-size: 14px; line-height: 20px; color: #6B7280">At your pace of about 620 DT a month, based on the last 3 months.</span>
+    </section>
+
+    <figure aria-label="Saved toward the car, last 6 months" style="margin: 12px 16px 0; background: #FFFFFF; border-radius: 24px; padding: 18px 20px 14px; box-shadow: 0 2px 8px rgba(17,24,39,0.05); display: flex; flex-direction: column; gap: 8px">
+      <figcaption style="font-size: 15px; font-weight: 600">Saved over time</figcaption>
+      <svg width="318" height="120" viewBox="0 0 318 120" role="img" aria-label="Savings grew from 9,200 DT in June to 12,300 DT in November, with a dip in September">
+        <line x1="0" y1="119.5" x2="318" y2="119.5" stroke="#E5E7EB" stroke-width="1"></line>
+        <path d="M6 96 L67 83 L128 70 L189 77 L250 42 L304 29 L304 119 L6 119 Z" fill="#10B981" fill-opacity="0.10"></path>
+        <path d="M6 96 L67 83 L128 70 L189 77 L250 42 L304 29" fill="none" stroke="#10B981" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path>
+        <circle cx="189" cy="77" r="4" fill="#E5484D" stroke="#FFFFFF" stroke-width="2"></circle>
+        <circle cx="304" cy="29" r="5" fill="#10B981" stroke="#FFFFFF" stroke-width="2"></circle>
+        <text x="304" y="14" text-anchor="end" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#111827">12,300</text>
+        <text x="189" y="98" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#B42318">−300</text>
+      </svg>
+      <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 500; color: #6B7280; padding: 0 2px">
+        <span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span>
+      </div>
+    </figure>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 16px 0">
+      <a href="#" style="height: 52px; border-radius: 16px; background: #047857; color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px; font-weight: 700; text-decoration: none">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        Add savings
+      </a>
+      <a href="#" style="height: 52px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E5E7EB; box-sizing: border-box; color: #111827; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px; font-weight: 700; text-decoration: none">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
+        Withdraw
+      </a>
+    </div>
+
+    <section aria-label="History" style="margin: 28px 16px 40px">
+      <h2 style="margin: 0; padding: 0 20px 10px; font-size: 15px; font-weight: 600; color: #6B7280">History</h2>
+      <div style="background: #FFFFFF; border-radius: 24px; padding: 4px 20px; box-shadow: 0 2px 8px rgba(17,24,39,0.05)">
+        <sc-for list="{{history}}" as="h" hint-placeholder-count="5">
+          <div style="display: flex; justify-content: space-between; align-items: center; height: 58px; border-bottom: {{h.rule}}">
+            <div style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 16px; font-weight: 500">{{h.name}}</span>
+              <span style="font-size: 13px; color: #6B7280">{{h.meta}}</span>
+            </div>
+            <span style="font-size: 16px; font-weight: 600; color: {{h.color}}">{{h.amount}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const marks = [10, 25, 50, 75, 90].map((p) => ({ left: p, fill: p <= 41 ? '#047857' : '#D1D5DB' }));
+    const list = [
+      { name: 'Weekly leftover', meta: 'Week 47 · 23 Nov', amount: '+8 DT', color: '#047857' },
+      { name: 'Transfer', meta: 'Salary day · 1 Nov', amount: '+600 DT', color: '#047857' },
+      { name: 'Weekly leftover', meta: 'Week 43 · 26 Oct', amount: '+15 DT', color: '#047857' },
+      { name: 'Withdrawal · Emergency', meta: 'Car repair · 12 Sep', amount: '−300 DT', color: '#111827' },
+      { name: 'Transfer', meta: 'Salary day · 1 Sep', amount: '+600 DT', color: '#047857' }
+    ];
+    const history = list.map((x, i) => ({ ...x, rule: i < list.length - 1 ? '1px solid #F0F1F3' : '0' }));
+    return { marks: marks, history: history };
+  }
+}
+</script>
+</body>
+</html>

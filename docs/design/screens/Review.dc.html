@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Goalpost · Weekly review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#047857}a:hover{color:#065F46}
+::selection{background:#A7F3D0;color:#111827}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F5F7; font-family: Inter, system-ui, sans-serif; color: #111827; position: relative; overflow: hidden; font-variant-numeric: tabular-nums">
+  <div style="position: absolute; inset: 0 0 84px 0; overflow-y: auto">
+
+    <header style="padding: 62px 36px 0; display: flex; justify-content: space-between; align-items: center">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em">{{weekTitle}}</h1>
+        <span style="font-size: 14px; font-weight: 500; color: #6B7280">{{weekRange}}</span>
+      </div>
+      <span style="font-size: 13px; font-weight: 600; color: #374151; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 999px; padding: 6px 12px">Brutal</span>
+    </header>
+
+    <section aria-label="Verdict" style="padding: 28px 36px 0; display: flex; align-items: center; gap: 16px">
+      <span style="width: 56px; height: 56px; border-radius: 16px; background: {{iconBg}}; color: {{verdictColor}}; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+        <sc-if value="{{isOver}}" hint-placeholder-val="{{ true }}">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+        </sc-if>
+        <sc-if value="{{isUnder}}" hint-placeholder-val="{{ false }}">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8 12.5 3 3 5-6"></path></svg>
+        </sc-if>
+      </span>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 36px; line-height: 40px; font-weight: 800; letter-spacing: -0.03em; color: {{verdictColor}}">{{verdict}}</span>
+        <span style="font-size: 15px; font-weight: 500; color: #6B7280">{{verdictSub}}</span>
+      </div>
+    </section>
+
+    <section aria-label="Coach's review" style="margin: 24px 16px 0; background: #FFFFFF; border-radius: 24px; padding: 20px; box-shadow: 0 2px 8px rgba(17,24,39,0.05); display: flex; flex-direction: column; gap: 12px">
+      <p style="margin: 0; font-size: 17px; line-height: 26px; font-weight: 500">{{roast}}</p>
+      <span style="font-size: 13px; color: #6B7280">Your coach · based on this week's numbers</span>
+    </section>
+
+    <section aria-label="Where it went" style="margin: 12px 16px 0; background: #FFFFFF; border-radius: 24px; padding: 18px 20px; box-shadow: 0 2px 8px rgba(17,24,39,0.05); display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600">Where it went</h2>
+      <sc-for list="{{cats}}" as="c" hint-placeholder-count="4">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="display: flex; justify-content: space-between; font-size: 15px">
+            <span style="font-weight: 500">{{c.name}}</span>
+            <span style="font-weight: 600">{{c.amount}}</span>
+          </div>
+          <div style="height: 8px; border-radius: 4px; background: #F0F1F3">
+            <div style="width: {{c.pct}}%; height: 100%; border-radius: 4px; background: {{c.fill}}"></div>
+          </div>
+        </div>
+      </sc-for>
+    </section>
+
+    <section aria-label="What it means" style="margin: 12px 16px 0; background: #FFFFFF; border-radius: 24px; padding: 4px 20px; box-shadow: 0 2px 8px rgba(17,24,39,0.05)">
+      <sc-for list="{{effects}}" as="e" hint-placeholder-count="3">
+        <div style="display: flex; justify-content: space-between; align-items: center; height: 56px; border-bottom: {{e.rule}}">
+          <span style="font-size: 15px; font-weight: 500; color: #374151">{{e.label}}</span>
+          <span style="font-size: 15px; font-weight: 700; color: {{e.color}}">{{e.value}}</span>
+        </div>
+      </sc-for>
+    </section>
+
+    <div style="padding: 20px 16px 32px">
+      <a href="Main.dc.html" style="height: 56px; border-radius: 16px; background: {{ctaBg}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; text-decoration: none">{{cta}}</a>
+    </div>
+  </div>
+
+  <nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: #FFFFFF; border-top: 1px solid #E5E7EB; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; padding-top: 10px; box-sizing: border-box">
+    <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #9CA3AF; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>
+      Home
+    </a>
+    <a href="Goal.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #9CA3AF; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>
+      Goals
+    </a>
+    <div style="display: flex; justify-content: center">
+      <a href="QuickAdd.dc.html" aria-label="Log a spend" style="text-decoration: none; margin-top: -4px; width: 52px; height: 52px; border-radius: 26px; background: #10B981; color: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(4,120,87,0.30)">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+      </a>
+    </div>
+    <a href="#" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #111827; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>
+      Review
+    </a>
+    <a href="Budget.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #9CA3AF; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"></rect><path d="M3 10h18M7 3v3M17 3v3"></path></svg>
+      Budget
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"outcome":{"editor":"enum","options":["over","under"],"default":"over"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const over = (this.props.outcome ?? 'over') === 'over';
+    const rows = (list) => list.map((x, i) => ({ ...x, rule: i < list.length - 1 ? '1px solid #F0F1F3' : '0' }));
+    const catData = over
+      ? [['Eating out', 92], ['Dates', 38], ['Transport', 21], ['Other', 15]]
+      : [['Eating out', 48], ['Groceries', 31], ['Transport', 19], ['Other', 14]];
+    const max = catData[0][1];
+    const cats = catData.map(([name, v]) => ({
+      name: name,
+      amount: v + ' DT',
+      pct: Math.round(v / max * 100),
+      fill: over ? '#111827' : '#10B981'
+    }));
+    if (over) {
+      return {
+        weekTitle: 'Week 44 review',
+        weekRange: '26 Oct – 1 Nov',
+        isOver: true, isUnder: false, iconBg: '#FEE4E2',
+        verdict: '46 DT over',
+        verdictColor: '#B42318',
+        verdictSub: '166 of 120 DT spent',
+        roast: 'Haha. 92 DT on eating out. Incredible. Who were you trying to impress, the waiter? You’re broke and acting rich, it’s honestly hilarious to watch. The car just moved 6 days further away, but sure, that latte really made you look important. Second time this month. Winners stack money. You’re stacking receipts. Loser with a wallet, congrats.',
+        cats: cats,
+        effects: rows([
+          { label: 'Next week’s budget', value: '74 DT', color: '#B42318' },
+          { label: 'Car date', value: '+6 days · Sep 2028', color: '#B42318' },
+          { label: 'Streak', value: 'Back to 0', color: '#111827' }
+        ]),
+        cta: 'Got it',
+        ctaBg: '#111827'
+      };
+    }
+    return {
+      weekTitle: 'Week 47 review',
+      weekRange: '16 – 22 Nov',
+      isOver: false, isUnder: true, iconBg: '#ECFDF5',
+      verdict: '8 DT saved',
+      verdictColor: '#047857',
+      verdictSub: '112 of 120 DT spent',
+      roast: 'Wow, 8 whole DT saved. Should we throw you a parade? Call the bank, a legend is born. Three weeks without embarrassing yourself, I’m almost proud. Now move it to the car before you “treat yourself” like the broke genius you are. Broke people celebrate. Rich people transfer.',
+      cats: cats,
+      effects: rows([
+        { label: 'Car date', value: '−1 day · Aug 2028', color: '#047857' },
+        { label: 'Streak', value: '3 weeks', color: '#111827' },
+        { label: 'Next week’s budget', value: '120 DT', color: '#111827' }
+      ]),
+      cta: 'Move 8 DT to the car',
+      ctaBg: '#047857'
+    };
+  }
+}
+</script>
+</body>
+</html>

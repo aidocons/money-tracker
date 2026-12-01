@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Goalpost · Log a spend</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#047857}a:hover{color:#065F46}
+::selection{background:#A7F3D0;color:#111827}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F5F7; font-family: Inter, system-ui, sans-serif; color: #111827; position: relative; overflow: hidden; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; padding: 54px 16px 34px">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 44px">
+    <a href="Main.dc.html" aria-label="Close" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #111827">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+    </a>
+    <div role="group" aria-label="Type" style="display: flex; background: #E5E7EB; border-radius: 12px; padding: 3px">
+      <button type="button" onClick="{{ setSpend }}" style="border: 0; border-radius: 9px; padding: 8px 20px; font: 600 14px Inter, sans-serif; cursor: pointer; background: {{spendBg}}; color: #111827; box-shadow: {{spendShadow}}">Spend</button>
+      <button type="button" onClick="{{ setIncome }}" style="border: 0; border-radius: 9px; padding: 8px 20px; font: 600 14px Inter, sans-serif; cursor: pointer; background: {{incomeBg}}; color: #111827; box-shadow: {{incomeShadow}}">Income</button>
+    </div>
+    <div style="width: 44px"></div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; align-items: center; margin-top: 16px">
+    <div style="display: flex; align-items: baseline; gap: 8px">
+      <span style="font-size: 72px; line-height: 76px; font-weight: 800; letter-spacing: -0.04em; color: {{amountColor}}">{{amount}}</span>
+      <span style="font-size: 24px; font-weight: 700; color: #6B7280">DT</span>
+    </div>
+    <sc-if value="{{showBudget}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 10px">
+        <div aria-hidden="true" style="width: 240px; height: 8px; border-radius: 4px; background: #E5E7EB; display: flex; gap: 2px; overflow: hidden">
+          <div style="width: {{spentPct}}%; background: #9CA3AF"></div>
+          <div style="width: {{thisPct}}%; background: #DC2626"></div>
+        </div>
+        <span style="font-size: 15px; font-weight: 500; color: #374151"><strong style="color: #111827">{{pctLabel}}</strong> of this week's budget · {{hint}}</span>
+      </div>
+    </sc-if>
+    <sc-if value="{{showPlain}}" hint-placeholder-val="{{ false }}">
+      <span style="font-size: 15px; font-weight: 500; color: #6B7280; margin-top: 10px; height: 20px">{{hint}}</span>
+    </sc-if>
+  </div>
+
+  <div role="radiogroup" aria-label="Category" style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 20px">
+    <sc-for list="{{cats}}" as="c" hint-placeholder-count="6">
+      <button type="button" role="radio" aria-checked="{{c.checked}}" onClick="{{ c.pick }}" style="height: 38px; padding: 0 16px; border-radius: 19px; font: 600 15px Inter, sans-serif; cursor: pointer; border: {{c.border}}; background: {{c.bg}}; color: {{c.fg}}; display: flex; align-items: center; gap: 4px">{{c.name}}<sc-if value="{{c.more}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></sc-if></button>
+    </sc-for>
+  </div>
+
+  <div style="margin-top: 16px; background: #FFFFFF; border-radius: 20px; padding: 0 16px; box-shadow: 0 2px 8px rgba(17,24,39,0.05)">
+    <label style="display: flex; align-items: center; justify-content: space-between; height: 48px; border-bottom: 1px solid #F0F1F3; cursor: pointer">
+      <span style="font-size: 15px; font-weight: 500">Outside weekly budget</span>
+      <button type="button" role="switch" aria-checked="{{outsideAria}}" onClick="{{ toggleOutside }}" style="width: 44px; height: 26px; border-radius: 13px; border: 0; padding: 3px; background: {{switchBg}}; display: flex; justify-content: {{switchAlign}}; cursor: pointer">
+        <span style="width: 20px; height: 20px; border-radius: 10px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.2)"></span>
+      </button>
+    </label>
+    <sc-if value="{{outside}}" hint-placeholder-val="{{ false }}">
+      <div role="radiogroup" aria-label="Reason" style="display: flex; gap: 8px; padding: 10px 0; border-bottom: 1px solid #F0F1F3">
+        <button type="button" onClick="{{ pickEmergency }}" style="flex: 1; height: 34px; border-radius: 10px; font: 600 14px Inter, sans-serif; cursor: pointer; border: {{emBorder}}; background: {{emBg}}; color: #111827">Emergency</button>
+        <button type="button" onClick="{{ pickBill }}" style="flex: 1; height: 34px; border-radius: 10px; font: 600 14px Inter, sans-serif; cursor: pointer; border: {{billBorder}}; background: {{billBg}}; color: #111827">Bill</button>
+      </div>
+    </sc-if>
+    <label style="display: flex; align-items: center; height: 48px">
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Note</span>
+      <input type="text" placeholder="Add a note" style="border: 0; outline: none; width: 100%; font: 500 15px Inter, sans-serif; color: #111827; background: transparent; caret-color: #10B981">
+    </label>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: auto">
+    <sc-for list="{{keys}}" as="k" hint-placeholder-count="12">
+      <button type="button" aria-label="{{k.label}}" onClick="{{ k.press }}" style="height: 52px; border: 0; border-radius: 14px; background: transparent; font: 600 24px Inter, sans-serif; color: #111827; cursor: pointer; display: flex; align-items: center; justify-content: center">
+        <sc-if value="{{k.isBack}}" hint-placeholder-val="{{ false }}">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zM17 9l-6 6M11 9l6 6"></path></svg>
+        </sc-if>
+        <sc-if value="{{k.isText}}" hint-placeholder-val="{{ true }}">{{k.label}}</sc-if>
+      </button>
+    </sc-for>
+  </div>
+
+  <a href="Main.dc.html" style="margin-top: 12px; height: 56px; border-radius: 16px; background: {{saveBg}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; text-decoration: none">{{saveLabel}}</a>
+  <sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: rgba(17,24,39,0.40); display: flex; flex-direction: column; justify-content: flex-end">
+      <button type="button" aria-label="Close categories" onClick="{{ closeSheet }}" style="flex-grow: 1; border: 0; background: transparent; cursor: pointer"></button>
+      <div role="dialog" aria-label="Categories" style="background: #FFFFFF; border-radius: 28px 28px 0 0; padding: 10px 20px 34px; max-height: 620px; display: flex; flex-direction: column">
+        <div style="width: 36px; height: 5px; border-radius: 3px; background: #D1D5DB; align-self: center"></div>
+        <h2 style="margin: 16px 0 0; font-size: 20px; font-weight: 700">Categories</h2>
+        <div style="display: flex; gap: 8px; margin-top: 14px">
+          <label style="flex-grow: 1; display: flex; align-items: center; height: 46px; padding: 0 14px; border-radius: 14px; background: #F4F5F7">
+            <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">New category name</span>
+            <input type="text" placeholder="New category" value="{{draft}}" onInput="{{ onDraft }}" style="border: 0; outline: none; width: 100%; font: 500 16px Inter, sans-serif; color: #111827; background: transparent; caret-color: #10B981">
+          </label>
+          <button type="button" onClick="{{ addDraft }}" style="height: 46px; padding: 0 18px; border: 0; border-radius: 14px; background: {{addBg}}; color: #FFFFFF; font: 700 15px Inter, sans-serif; cursor: pointer">Add</button>
+        </div>
+        <span style="font-size: 13px; font-weight: 600; color: #6B7280; margin-top: 18px">Recently used</span>
+        <div style="margin-top: 4px; overflow-y: auto">
+          <sc-for list="{{allCats}}" as="a" hint-placeholder-count="8">
+            <button type="button" onClick="{{ a.pick }}" style="width: 100%; height: 52px; border: 0; border-bottom: 1px solid #F0F1F3; background: transparent; display: flex; align-items: center; justify-content: space-between; padding: 0; cursor: pointer; font-family: Inter, sans-serif; color: #111827">
+              <span style="font-size: 16px; font-weight: 500">{{a.name}}</span>
+              <span style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: #6B7280">{{a.when}}<sc-if value="{{a.on}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"></path></svg></sc-if></span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      amount: '14', cat: 'Eating out', income: false, outside: false, reason: 'Emergency',
+      sheet: false, draft: '',
+      order: ['Eating out', 'Transport', 'Groceries', 'Dates', 'Going out', 'Coffee', 'Phone', 'Gym', 'Gifts', 'Clothes'],
+      when: { 'Eating out': 'Today', 'Transport': 'Today', 'Groceries': 'Yesterday', 'Dates': '3 days ago', 'Going out': 'Last week', 'Coffee': 'Last week', 'Phone': '2 weeks ago', 'Gym': 'Last month', 'Gifts': 'Last month', 'Clothes': '2 months ago' },
+      incomeOrder: ['Salary', 'Freelance', 'Bonus', 'Gift']
+    };
+  }
+  renderVals() {
+    const st = this.state;
+    const accent = '#10B981';
+    const press = (key) => () => {
+      let a = st.amount;
+      if (key === 'back') a = a.length > 1 ? a.slice(0, -1) : '0';
+      else if (key === '.') { if (!a.includes('.')) a = a + '.'; }
+      else if (a === '0') a = key;
+      else if (a.replace('.', '').length < 6) a = a + key;
+      this.setState({ amount: a });
+    };
+    const keyList = ['1','2','3','4','5','6','7','8','9','.','0','back'];
+    const keys = keyList.map((k) => ({
+      label: k === 'back' ? 'Delete' : k,
+      isBack: k === 'back',
+      isText: k !== 'back',
+      press: press(k)
+    }));
+    const key = st.income ? 'incomeOrder' : 'order';
+    const order = st[key];
+    const current = order.includes(st.cat) ? st.cat : order[0];
+    const use = (name) => {
+      const next = [name].concat(st[key].filter((n) => n !== name));
+      const when = Object.assign({}, st.when, { [name]: 'Just now' });
+      this.setState({ [key]: next, cat: name, sheet: false, draft: '', when: when });
+    };
+    const chip = (name, on, more, onPick) => ({
+      name: name, more: more,
+      checked: on ? 'true' : 'false',
+      bg: on ? '#111827' : '#FFFFFF',
+      fg: on ? '#FFFFFF' : '#111827',
+      border: on ? '1px solid #111827' : '1px solid #E5E7EB',
+      pick: onPick
+    });
+    const top = order.slice(0, 5);
+    const cats = top.map((n) => chip(n, n === current, false, () => use(n)));
+    const inTop = top.includes(current);
+    cats.push(chip(inTop ? 'Other' : current, !inTop, true, () => this.setState({ sheet: true })));
+    const allCats = order.map((n) => ({
+      name: n,
+      when: st.when[n] || '',
+      on: n === current,
+      pick: () => use(n)
+    }));
+    const draft = st.draft.trim();
+    const value = parseFloat(st.amount) || 0;
+    const left = 38;
+    let hint = '';
+    if (st.income) hint = 'Logged as income';
+    else if (st.outside) hint = 'Won’t touch your weekly money';
+    else hint = left - value >= 0 ? (left - value) + ' DT left after' : (value - left) + ' DT over';
+    const weekly = 120;
+    const spentSoFar = weekly - left;
+    const spentPct = Math.round(spentSoFar / weekly * 100);
+    const thisPct = Math.max(0, Math.min(100 - spentPct, Math.round(value / weekly * 100)));
+    const showBudget = !st.income && !st.outside;
+    const sel = (on) => on ? '2px solid #111827' : '1px solid #E5E7EB';
+    return {
+      amount: st.amount,
+      amountColor: value > 0 ? '#111827' : '#9CA3AF',
+      hint: hint,
+      showBudget: showBudget,
+      showPlain: !showBudget,
+      spentPct: spentPct,
+      thisPct: thisPct,
+      pctLabel: Math.round(value / weekly * 100) + '%',
+      cats: cats,
+      allCats: allCats,
+      sheetOpen: st.sheet,
+      closeSheet: () => this.setState({ sheet: false }),
+      draft: st.draft,
+      onDraft: (e) => this.setState({ draft: e.target.value }),
+      addDraft: () => { if (draft) use(draft); },
+      addBg: draft ? '#047857' : '#9CA3AF',
+      keys: keys,
+      outside: st.outside && !st.income,
+      outsideAria: st.outside ? 'true' : 'false',
+      switchBg: st.outside ? accent : '#D1D5DB',
+      switchAlign: st.outside ? 'flex-end' : 'flex-start',
+      toggleOutside: () => this.setState({ outside: !st.outside }),
+      emBorder: sel(st.reason === 'Emergency'), emBg: st.reason === 'Emergency' ? '#F9FAFB' : '#FFFFFF',
+      billBorder: sel(st.reason === 'Bill'), billBg: st.reason === 'Bill' ? '#F9FAFB' : '#FFFFFF',
+      pickEmergency: () => this.setState({ reason: 'Emergency' }),
+      pickBill: () => this.setState({ reason: 'Bill' }),
+      spendBg: st.income ? 'transparent' : '#FFFFFF',
+      incomeBg: st.income ? '#FFFFFF' : 'transparent',
+      spendShadow: st.income ? 'none' : '0 1px 3px rgba(17,24,39,0.12)',
+      incomeShadow: st.income ? '0 1px 3px rgba(17,24,39,0.12)' : 'none',
+      setSpend: () => this.setState({ income: false }),
+      setIncome: () => this.setState({ income: true }),
+      saveBg: value > 0 ? (st.income ? '#047857' : '#DC2626') : '#9CA3AF',
+      saveLabel: (st.income ? 'Add ' : 'Save ') + st.amount + ' DT'
+    };
+  }
+}
+</script>
+</body>
+</html>
