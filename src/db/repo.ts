@@ -17,6 +17,19 @@ export const DEFAULT_SETTINGS: Settings = {
 const DEFAULT_SPEND = ['Eating out', 'Dates', 'Groceries', 'Transport', 'Going out', 'Other']
 const DEFAULT_INCOME = ['Salary', 'Freelance', 'Bonus', 'Other']
 
+/** Deep-merge a stored (possibly older/partial) settings row over the defaults. */
+export function mergeSettings(row?: Partial<Settings> | null): Settings {
+  const d = structuredClone(DEFAULT_SETTINGS)
+  if (!row) return d
+  return {
+    ...d,
+    ...row,
+    id: 'settings',
+    overspendTax: { ...d.overspendTax, ...(row.overspendTax ?? {}) },
+    notify: { ...d.notify, ...(row.notify ?? {}) },
+  }
+}
+
 export const repo = {
   async addTransaction(t: Omit<Transaction, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
     const id = newId()
@@ -56,7 +69,7 @@ export const repo = {
   async getSettings(): Promise<Settings> {
     return db.transaction('rw', db.settings, async () => {
       const existing = await db.settings.get('settings')
-      if (existing) return existing
+      if (existing) return mergeSettings(existing)
       const created: Settings = structuredClone(DEFAULT_SETTINGS)
       await db.settings.add(created)
       return created

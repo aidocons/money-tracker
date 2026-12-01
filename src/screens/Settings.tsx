@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Settings as SettingsT } from '../db/schema'
-import { DEFAULT_SETTINGS, repo } from '../db/repo'
+import { mergeSettings, repo } from '../db/repo'
 import { formatDT, parseDT } from '../domain/money'
 import { nowLocalISO } from '../domain/time'
 import { exportBackup, importBackup, parseBackup, type BackupData } from '../domain/backup'
@@ -28,7 +28,7 @@ type Open = null | 'rich' | 'limit' | 'import'
 
 export default function Settings() {
   const navigate = useNavigate()
-  const settings = useLiveQuery(async () => (await db.settings.get('settings')) ?? DEFAULT_SETTINGS, []) 
+  const settings = useLiveQuery(async () => mergeSettings(await db.settings.get('settings')), []) 
   const [open, setOpen] = useState<Open>(null)
   const [value, setValue] = useState('')
   const [pct, setPct] = useState<string | null>(null)
@@ -102,7 +102,9 @@ export default function Settings() {
   async function onFile(f: File | undefined) {
     if (!f) return
     setNotice('')
-    const r = parseBackup(await f.text())
+    let text: string
+    try { text = await f.text() } catch { return setNotice('That file is not valid JSON.') }
+    const r = parseBackup(text)
     if (fileRef.current) fileRef.current.value = ''
     if (!r.ok) return setNotice(r.error)
     setPending(r.data)
