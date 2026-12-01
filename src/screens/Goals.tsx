@@ -23,12 +23,19 @@ export default function Goals() {
   const [moveAmount, setMoveAmount] = useState('')
   const [moveGoal, setMoveGoal] = useState('')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   if (!data) return <main className="screen" />
 
   const { goals, savings, settings } = data
   const today = nowLocalISO().slice(0, 10)
   const pool = savings.filter((e) => e.goalId === null).reduce((s, e) => s + e.amount, 0)
   const close = () => { setSheet(null); setError(''); setName(''); setTarget(''); setMoveAmount('') }
+
+  async function guarded(fn: () => Promise<void>) {
+    if (busy) return
+    setBusy(true)
+    try { await fn() } catch { setError('Could not save. Try again.') } finally { setBusy(false) }
+  }
 
   async function makeMain(id: string) {
     const now = nowLocalISO()
@@ -56,8 +63,10 @@ export default function Goals() {
     const gid = moveGoal || goals[0]?.id
     if (!gid || v === null || v <= 0 || v > pool) { setError('Enter an amount up to what is unassigned'); return }
     const at = nowLocalISO()
-    await repo.addSavings({ goalId: null, type: 'adjust', amount: -v, at, reason: 'Moved to goal' })
-    await repo.addSavings({ goalId: gid, type: 'adjust', amount: v, at, reason: 'Moved from unassigned' })
+    await db.transaction('rw', db.savings, async () => {
+      await repo.addSavings({ goalId: null, type: 'adjust', amount: -v, at, reason: 'Moved to goal' })
+      await repo.addSavings({ goalId: gid, type: 'adjust', amount: v, at, reason: 'Moved from unassigned' })
+    })
     close()
   }
 
@@ -68,7 +77,7 @@ export default function Goals() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {goals.map((g) => {
           const saved = goalSaved(g.id, savings)
-          const pct = Math.floor(Math.min(100, (saved * 100) / g.target))
+          const pct = Math.max(0, Math.floor(Math.min(100, (saved * 100) / g.target)))
           const d = projectedDate(g, saved, goalPace(g, savings, settings, today), today)
           return (
             <section key={g.id} aria-label={g.name} style={{ background: 'var(--card)', borderRadius: 24, padding: 20, boxShadow: 'var(--shadow-card)' }}>
@@ -114,7 +123,7 @@ export default function Goals() {
           <input aria-label="Goal name" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} style={FIELD} />
           <input aria-label="Target" placeholder="Target in DT" inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} style={FIELD} />
           {error && <p role="alert" style={{ margin: 0, color: 'var(--loss-text)', fontSize: 14 }}>{error}</p>}
-          <button type="button" onClick={() => void createGoal()} style={PRIMARY}>Create goal</button>
+          <button type="button" onClick={() => void guarded(createGoal)} disabled={busy} style={PRIMARY}>Create goal</button>
         </div>
       </Sheet>
       <Sheet open={sheet === 'move'} onClose={close} title="Move from unassigned">
@@ -125,7 +134,7 @@ export default function Goals() {
           </select>
           <input aria-label="Move amount" placeholder="Amount in DT" inputMode="decimal" value={moveAmount} onChange={(e) => setMoveAmount(e.target.value)} style={FIELD} />
           {error && <p role="alert" style={{ margin: 0, color: 'var(--loss-text)', fontSize: 14 }}>{error}</p>}
-          <button type="button" onClick={() => void move()} style={PRIMARY}>Move</button>
+          <button type="button" onClick={() => void guarded(move)} disabled={busy} style={PRIMARY}>Move</button>
         </div>
       </Sheet>
     </main>

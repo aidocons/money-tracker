@@ -57,6 +57,8 @@ describe('SavingsAction', () => {
     await user.click(screen.getByRole('switch', { name: 'Pay it back from leftovers' }))
     await user.click(screen.getByRole('button', { name: 'Withdraw' }))
     await waitFor(async () => expect(await db.savings.count()).toBe(2))
+    expect((await screen.findAllByText('13,700')).length).toBeGreaterThan(0)
+    expect(screen.getByText('Paid back 0 DT of 300 DT')).toBeInTheDocument()
     const w = (await db.savings.toArray()).find((e) => e.type === 'withdrawal')!
     expect(w.amount).toBe(-300000)
     expect(w.emergency).toBe(true)
@@ -87,11 +89,34 @@ describe('SavingsAction', () => {
     expect((await db.goals.get('g1'))!.celebrated).toContain(50)
     expect(await screen.findByText('The car')).toBeInTheDocument()
 
-    // Second save: no sheet again
+    // Drop back below 50%, then cross it again: must not celebrate twice.
+    await db.savings.add({ id: 'w1', goalId: 'g1', type: 'withdrawal', amount: -1000000, at: '2026-11-20T09:00:00', reason: 'x', createdAt: stamp, updatedAt: stamp })
     await user.click(screen.getByRole('button', { name: 'Add savings' }))
-    await user.type(await screen.findByLabelText('Amount'), '100')
+    await user.type(await screen.findByLabelText('Amount'), '1000')
     await user.click(screen.getByRole('button', { name: 'Add savings' }))
-    await waitFor(async () => expect(await db.savings.count()).toBe(3))
+    await waitFor(async () => expect(await db.savings.count()).toBe(4))
+    expect(await screen.findByRole('button', { name: 'Withdraw' })).toBeInTheDocument()
     expect(screen.queryByText(/Rich night unlocked/)).not.toBeInTheDocument()
+  })
+
+  it('one save crossing two milestones shows the highest and persists both', async () => {
+    await seed(2000000)
+    const user = userEvent.setup()
+    renderAt('/goals/g1/add')
+    await user.type(await screen.findByLabelText('Amount'), '6000')
+    await user.click(screen.getByRole('button', { name: 'Add savings' }))
+    expect(await screen.findByText('25% of The car. Rich night unlocked: 80 DT')).toBeInTheDocument()
+    expect((await db.goals.get('g1'))!.celebrated).toEqual([10, 25])
+  })
+
+  it('withdrawal larger than saved is rejected', async () => {
+    await seed()
+    const user = userEvent.setup()
+    renderAt('/goals/g1/withdraw')
+    await user.type(await screen.findByLabelText('Amount'), '20000')
+    await user.type(screen.getByLabelText('Reason'), 'Too much')
+    await user.click(screen.getByRole('button', { name: 'Withdraw' }))
+    expect(await screen.findByText('You only have 14,000 DT in this goal.')).toBeInTheDocument()
+    expect(await db.savings.count()).toBe(1)
   })
 })

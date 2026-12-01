@@ -25,7 +25,7 @@ export default function GoalDetail() {
   const saved = goalSaved(goal.id, data.savings)
   const pace = goalPace(goal, data.savings, data.settings, today)
   const date = projectedDate(goal, saved, pace, today)
-  const pct = Math.floor(Math.min(100, (saved * 100) / goal.target))
+  const pct = Math.max(0, Math.floor(Math.min(100, (saved * 100) / goal.target)))
   const next = nextMilestone(saved, goal.target)
   const remaining = Math.max(0, goal.target - saved)
   const owedLeft = paybackRemaining(goal.id, data.savings)

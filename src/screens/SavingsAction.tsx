@@ -26,6 +26,7 @@ export default function SavingsAction({ mode }: { mode?: 'reconcile' }) {
   const [emergency, setEmergency] = useState(false)
   const [payback, setPayback] = useState(false)
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const [celebrate, setCelebrate] = useState<{ pct: number; goal: string; splurge: number } | null>(null)
 
   if (!data) return <main className="screen" />
@@ -38,21 +39,37 @@ export default function SavingsAction({ mode }: { mode?: 'reconcile' }) {
   const title = reconcile ? 'Fix balance' : withdraw ? 'Withdraw' : 'Add savings'
 
   async function submit() {
+    if (busy) return
+    setBusy(true)
+    try {
+      await run()
+    } catch {
+      setError('Could not save. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function run() {
     const value = parseDT(amount)
     if (value === null || value <= 0) {
       if (reconcile && value === 0) { /* zero real balance is valid below */ } else { setError('Enter an amount'); return }
     }
     const at = nowLocalISO()
     if (reconcile) {
-      const all = await db.savings.toArray()
-      const diff = (value ?? 0) - all.reduce((s, e) => s + e.amount, 0)
-      if (diff !== 0) await repo.addSavings({ goalId: null, type: 'adjust', amount: diff, at })
+      await db.transaction('rw', db.savings, async () => {
+        const all = await db.savings.toArray()
+        const diff = (value ?? 0) - all.reduce((s, e) => s + e.amount, 0)
+        if (diff !== 0) await repo.addSavings({ goalId: null, type: 'adjust', amount: diff, at })
+      })
       navigate('/goals')
       return
     }
     if (!goal || value === null) return
     if (withdraw) {
       if (!reason.trim()) { setError('Add a reason'); return }
+      const have = goalSaved(goal.id, data!.savings)
+      if (value > have) { setError(`You only have ${formatDT(have)} in this goal.`); return }
       await repo.addSavings({
         goalId: goal.id, type: 'withdrawal', amount: -value, at, reason: reason.trim(), emergency,
         ...(emergency && payback ? { payback: true } : {}),
@@ -61,11 +78,13 @@ export default function SavingsAction({ mode }: { mode?: 'reconcile' }) {
       return
     }
     const before = goalSaved(goal.id, data!.savings)
-    await repo.addSavings({ goalId: goal.id, type: 'transfer', amount: value, at, ...(note.trim() ? { reason: note.trim() } : {}) })
     const done = goal.celebrated ?? []
     const fresh = milestones(before + value, goal.target).filter((m) => m.reached && !done.includes(m.pct)).map((m) => m.pct)
+    await db.transaction('rw', db.savings, db.goals, async () => {
+      await repo.addSavings({ goalId: goal.id, type: 'transfer', amount: value, at, ...(note.trim() ? { reason: note.trim() } : {}) })
+      if (fresh.length > 0) await db.goals.update(goal.id, { celebrated: [...done, ...fresh], updatedAt: at })
+    })
     if (fresh.length === 0) { back(); return }
-    await db.goals.update(goal.id, { celebrated: [...done, ...fresh], updatedAt: at })
     setCelebrate({ pct: Math.max(...fresh), goal: goal.name, splurge: data!.settings.splurgeAmount })
   }
 
@@ -125,7 +144,7 @@ export default function SavingsAction({ mode }: { mode?: 'reconcile' }) {
         )}
         {error && <p role="alert" style={{ margin: 0, color: 'var(--loss-text)', fontSize: 14, fontWeight: 600 }}>{error}</p>}
         <button
-          type="submit"
+          type="submit" disabled={busy}
           style={{ height: 52, borderRadius: 16, border: 0, background: 'var(--accent-text)', color: '#fff', font: '700 16px Inter, sans-serif', cursor: 'pointer' }}
         >
           {reconcile ? 'Save balance' : withdraw ? 'Withdraw' : 'Add savings'}

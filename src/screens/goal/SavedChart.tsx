@@ -13,7 +13,7 @@ export function monthlySeries(goalId: string, savings: SavingsEntry[], today: st
   return Array.from({ length: 6 }, (_, i) => {
     const idx = y * 12 + m0 - (5 - i)
     const key = `${Math.floor(idx / 12)}-${String((idx % 12) + 1).padStart(2, '0')}`
-    const total = mine.filter((e) => e.at.slice(0, 7) <= key).reduce((s, e) => s + e.amount, 0)
+    const total = Math.max(0, mine.filter((e) => e.at.slice(0, 7) <= key).reduce((s, e) => s + e.amount, 0))
     const withdrawn = mine
       .filter((e) => e.type === 'withdrawal' && e.at.slice(0, 7) === key)
       .reduce((s, e) => s + Math.abs(e.amount), 0)
