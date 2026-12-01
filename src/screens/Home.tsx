@@ -209,7 +209,7 @@ export default function Home() {
         )
       })}
       <Link to="/history" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 48, margin: '16px 16px 0', fontSize: 15, fontWeight: 600, textDecoration: 'none', color: 'var(--accent-text)' }}>
-        See all spends
+        See history
       </Link>
     </main>
   )
