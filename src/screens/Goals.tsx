@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
 import { db } from '../db/schema'
 import { formatDT, parseDT } from '../domain/money'
-import { goalPace, goalSaved, projectedDate } from '../domain/goals'
+import { goalPace, goalSaved, projectedDate, reachedMilestones } from '../domain/goals'
 import { nowLocalISO } from '../domain/time'
 import { repo } from '../db/repo'
 import Icon from '../ui/Icon'
@@ -17,7 +17,9 @@ const PRIMARY = { height: 48, borderRadius: 14, border: 0, background: 'var(--ac
 export default function Goals() {
   const navigate = useNavigate()
   const data = useGoalsData()
-  const [sheet, setSheet] = useState<'new' | 'move' | null>(null)
+  const [params, setParams] = useSearchParams()
+  // /goals?new=1 (Home's empty-goal card) opens the new-goal sheet.
+  const [sheet, setSheet] = useState<'new' | 'move' | null>(() => (params.get('new') ? 'new' : null))
   const [name, setName] = useState('')
   const [target, setTarget] = useState('')
   const [moveAmount, setMoveAmount] = useState('')
@@ -29,7 +31,7 @@ export default function Goals() {
   const { goals, savings, settings } = data
   const today = nowLocalISO().slice(0, 10)
   const pool = savings.filter((e) => e.goalId === null).reduce((s, e) => s + e.amount, 0)
-  const close = () => { setSheet(null); setError(''); setName(''); setTarget(''); setMoveAmount('') }
+  const close = () => { if (params.get('new')) setParams({}, { replace: true }); setSheet(null); setError(''); setName(''); setTarget(''); setMoveAmount('') }
 
   async function guarded(fn: () => Promise<void>) {
     if (busy) return
@@ -51,9 +53,11 @@ export default function Goals() {
     if (!name.trim() || t === null || t <= 0) { setError('Add a name and a target'); return }
     const now = nowLocalISO()
     const first = goals.length === 0
+    // A new goal starts at 0 saved; seed anything already reached so it is never re-celebrated.
+    const pre = reachedMilestones(0, t)
     await db.goals.add({
       id: crypto.randomUUID(), name: name.trim(), target: t, isMain: first, savingsShare: first ? 100 : 0,
-      createdAt: now, updatedAt: now,
+      celebrated: pre, preReached: pre, createdAt: now, updatedAt: now,
     })
     close()
   }

@@ -132,7 +132,7 @@ export default function Home() {
   } else {
     goalCard = (
       <Link
-        to="/onboarding"
+        to="/goals?new=1"
         style={{
           textDecoration: 'none', color: 'inherit', margin: '24px 16px 0', background: 'var(--card)',
           borderRadius: 'var(--radius-card)', padding: '18px 20px', boxShadow: 'var(--shadow-card)',

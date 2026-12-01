@@ -59,7 +59,7 @@ describe('Home', () => {
     await seedBase(1000)
     renderHome()
     const link = await screen.findByRole('link', { name: /Set your first goal/ })
-    expect(link).toHaveAttribute('href', '/onboarding')
+    expect(link).toHaveAttribute('href', '/goals?new=1')
   })
 
   it('shows the main goal card linking to the goal', async () => {

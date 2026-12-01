@@ -38,6 +38,7 @@ export interface Goal {
   updatedAt: string
   archivedAt?: string
   celebrated?: number[] // milestone percents already celebrated
+  preReached?: number[] // milestones the starting balance already reached (in celebrated, earn no rich night)
 }
 
 export interface Category {

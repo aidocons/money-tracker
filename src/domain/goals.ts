@@ -59,6 +59,11 @@ export function milestones(
   return MILESTONE_PCTS.map((pct) => ({ pct, reached: saved * 100 >= pct * target }))
 }
 
+/** Milestone percents already reached by `saved`. */
+export function reachedMilestones(saved: number, target: number): number[] {
+  return milestones(saved, target).filter((m) => m.reached).map((m) => m.pct)
+}
+
 export function nextMilestone(saved: number, target: number): number | null {
   return milestones(saved, target).find((m) => !m.reached)?.pct ?? null
 }
@@ -76,7 +81,10 @@ export function paybackRemaining(goalId: string, savings: SavingsEntry[]): numbe
 }
 
 export function splurgesAvailable(goals: Goal[], transactions: Transaction[]): number {
-  const celebrated = goals.reduce((n, g) => n + (g.celebrated?.length ?? 0), 0)
+  const celebrated = goals.reduce(
+    (n, g) => n + (g.celebrated ?? []).filter((p) => !(g.preReached ?? []).includes(p)).length,
+    0,
+  )
   const used = transactions.filter((t) => t.splurge === true).length
   return Math.max(0, celebrated - used)
 }

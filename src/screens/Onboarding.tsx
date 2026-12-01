@@ -1,9 +1,12 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/schema'
 import { repo } from '../db/repo'
 import { parseDT } from '../domain/money'
 import { nowLocalISO } from '../domain/time'
+import { weekStartOf } from '../domain/weeks'
+import { reachedMilestones } from '../domain/goals'
 
 const FIELD = { width: '100%', boxSizing: 'border-box', height: 52, borderRadius: 12, border: '1px solid var(--line)', padding: '0 14px', font: '500 17px Inter, sans-serif', background: '#fff' } as const
 const PRIMARY = { height: 52, borderRadius: 14, border: 0, background: 'var(--accent-text)', color: '#fff', font: '700 16px Inter, sans-serif', cursor: 'pointer', width: '100%' } as const
@@ -38,6 +41,12 @@ export default function Onboarding() {
   const [planned, setPlanned] = useState('')
   const [error, setError] = useState('')
   const busy = useRef(false)
+  const [started, setStarted] = useState(false)
+  // Navigate only once the committed onboarded flag is visible, so App's gate never sees a stale false.
+  const onboarded = useLiveQuery(async () => (await db.settings.get('settings'))?.onboarded === true, [])
+  useEffect(() => {
+    if (started && onboarded) navigate('/', { replace: true })
+  }, [started, onboarded, navigate])
 
   function nextFromGoal() {
     const t = parseDT(target)
@@ -68,17 +77,19 @@ export default function Onboarding() {
       const p = planned === '' ? 0 : parseDT(planned)!
       const now = nowLocalISO()
       const goalId = crypto.randomUUID()
+      // Milestones the starting balance already reaches are never celebrated and earn no rich night.
+      const pre = reachedMilestones(s, t)
       await db.transaction('rw', [db.goals, db.savings, db.budgetChanges, db.settings, db.categories], async () => {
-        await db.goals.add({ id: goalId, name: name.trim(), target: t, isMain: true, savingsShare: 100, createdAt: now, updatedAt: now })
+        await db.goals.add({ id: goalId, name: name.trim(), target: t, isMain: true, savingsShare: 100, celebrated: pre, preReached: pre, createdAt: now, updatedAt: now })
         if (s > 0) {
           await db.savings.add({ id: crypto.randomUUID(), goalId, type: 'start', amount: s, at: now, createdAt: now, updatedAt: now })
         }
-        await db.budgetChanges.add({ id: crypto.randomUUID(), monthlyBudget: b, effectiveFrom: now.slice(0, 10), createdAt: now })
+        await db.budgetChanges.add({ id: crypto.randomUUID(), monthlyBudget: b, effectiveFrom: weekStartOf(now), createdAt: now })
         await repo.seedDefaults()
         const cur = await repo.getSettings()
         await db.settings.put({ ...cur, plannedMonthlySavings: p, onboarded: true })
       })
-      navigate('/', { replace: true })
+      setStarted(true)
     } catch {
       setError('Could not save. Try again.')
       busy.current = false

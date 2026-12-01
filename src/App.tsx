@@ -31,6 +31,8 @@ export default function App() {
   const gate = useLiveQuery(async () => ({ onboarded: (await db.settings.get('settings'))?.onboarded === true }), [])
   if (!gate) return null
   if (!gate.onboarded && pathname !== '/onboarding') return <Navigate to="/onboarding" replace />
+  // Onboarding is unreachable once done; this also lands a fresh Start on Home.
+  if (gate.onboarded && pathname === '/onboarding') return <Navigate to="/" replace />
   return (
     <>
       <Routes>
