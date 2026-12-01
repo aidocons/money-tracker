@@ -6,7 +6,7 @@ import { db } from '../db/schema'
 import { DEFAULT_SETTINGS } from '../db/repo'
 import { nowLocalISO } from '../domain/time'
 import { goalDays, goalPace } from '../domain/goals'
-import { pickVideo } from '../domain/videos'
+import { deferVideo, pickVideo } from '../domain/videos'
 import { useWeeks } from '../hooks/useWeeks'
 
 const STALL_MS = 10_000
@@ -44,6 +44,7 @@ export default function Overspend() {
   const [video, setVideo] = useState<string | null>(null)
   const [fallback, setFallback] = useState(false)
   const [ended, setEnded] = useState(false)
+  const [saveError, setSaveError] = useState(false)
   const [needsPlay, setNeedsPlay] = useState(false)
   const [progress, setProgress] = useState(0)
   const [remaining, setRemaining] = useState<number | null>(null)
@@ -113,14 +114,23 @@ export default function Overspend() {
   const finish = async (markPlayed: boolean) => {
     if (busy.current) return
     busy.current = true
-    if (markPlayed && weekStart) {
-      await db.transaction('rw', db.weekMeta, () =>
-        db.weekMeta
-          .get(weekStart)
-          .then((meta) => db.weekMeta.put({ ...meta, weekStart, videoPlayed: true, lastVideo: video ?? undefined })),
-      )
+    setSaveError(false)
+    try {
+      if (markPlayed && weekStart) {
+        await db.transaction('rw', db.weekMeta, () =>
+          db.weekMeta
+            .get(weekStart)
+            .then((meta) => db.weekMeta.put({ ...meta, weekStart, videoPlayed: true, lastVideo: video ?? undefined })),
+        )
+      } else if (weekStart) {
+        deferVideo(weekStart)
+      }
+      navigate('/', { replace: true })
+    } catch {
+      setSaveError(true)
+    } finally {
+      busy.current = false
     }
-    navigate('/', { replace: true })
   }
 
   const week = results.find((r) => r.weekStart === weekStart)
@@ -201,7 +211,7 @@ export default function Overspend() {
       </div>
 
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '80px 24px 40px', background: 'linear-gradient(180deg, rgba(11,11,12,0) 0%, rgba(11,11,12,0.92) 45%)', display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span style={{ fontSize: 44, lineHeight: '48px', fontWeight: 800, letterSpacing: '-0.03em' }}>{wholeDT(over)} DT over</span>
+        <span style={{ fontSize: 44, lineHeight: '48px', fontWeight: 800, letterSpacing: '-0.03em' }}>{loading ? '' : `${wholeDT(over)} DT over`}</span>
         <span style={{ fontSize: 16, fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>{subtitle}</span>
         {unlocked ? (
           <button
@@ -219,6 +229,9 @@ export default function Overspend() {
           >
             {label}
           </button>
+        )}
+        {saveError && (
+          <span role="alert" style={{ fontSize: 14, fontWeight: 500, color: '#FECACA' }}>Couldn’t save. Try again.</span>
         )}
       </div>
     </main>

@@ -8,7 +8,7 @@ import { formatDT } from '../domain/money'
 import { nowLocalISO } from '../domain/time'
 import { weekDays } from '../domain/weeks'
 import { goalDays, goalPace, goalSaved, projectedDate } from '../domain/goals'
-import { weekNeedingVideo } from '../domain/videos'
+import { deferredWeeks, weekNeedingVideo } from '../domain/videos'
 import { useWeeks } from '../hooks/useWeeks'
 import WeekChart from './home/WeekChart'
 import Card from '../ui/Card'
@@ -41,10 +41,11 @@ export default function Home() {
   useEffect(() => {
     if (loading || !data || redirected.current) return
     // The overspend video takes priority over the settle redirect.
-    const videoWeek = weekNeedingVideo(results)
+    const deferred = deferredWeeks()
+    const videoWeek = weekNeedingVideo(results.filter((r) => !deferred.includes(r.weekStart)))
     if (videoWeek) {
       redirected.current = true
-      navigate(`/overspend/${videoWeek}`)
+      navigate(`/overspend/${videoWeek}`, { replace: true })
       return
     }
     const last = [...results].reverse().find((r) => r.closed)
@@ -60,7 +61,7 @@ export default function Home() {
             .then(() => at)
         }),
       )
-      if (settledAt) navigate(`/review/${last.weekStart}`)
+      if (settledAt) navigate(`/review/${last.weekStart}`, { replace: true })
     })()
   }, [loading, data, results, navigate])
 

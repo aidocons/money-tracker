@@ -46,6 +46,7 @@ describe('Overspend', () => {
   beforeEach(async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     vi.setSystemTime(new Date(2026, 10, 26, 12, 0))
+    sessionStorage.clear()
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
     await seed()
   })
@@ -134,5 +135,29 @@ describe('Overspend', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Play' })).toBeNull())
     expect(play).toHaveBeenCalledTimes(2)
     expect(screen.getByRole('button', { name: /Watch it/ })).toBeDisabled()
+  })
+
+  it('shows a retryable error when saving fails', async () => {
+    mockManifest(['placeholder-1.mp4'])
+    renderIt()
+    fireEvent.ended(await screen.findByTestId('overspend-video'))
+    const put = vi.spyOn(db.weekMeta, 'put').mockRejectedValueOnce(new Error('quota'))
+    fireEvent.click(await screen.findByRole('button', { name: 'I get it' }))
+    expect(await screen.findByText('Couldn’t save. Try again.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'I get it' }))
+    expect(await screen.findByText('home screen')).toBeInTheDocument()
+    put.mockRestore()
+  })
+
+  it('dismissed fallback defers the video for the session only', async () => {
+    mockManifest('fail')
+    renderIt()
+    await screen.findByText(/The video didn’t even load/)
+    act(() => {
+      vi.advanceTimersByTime(15_000)
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'I get it' }))
+    await screen.findByText('home screen')
+    expect(JSON.parse(sessionStorage.getItem('goalpost.videoDeferred') ?? '[]')).toEqual([WEEK])
   })
 })

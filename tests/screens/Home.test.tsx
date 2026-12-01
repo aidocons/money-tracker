@@ -117,4 +117,25 @@ describe('Home', () => {
     expect(screen.queryByText('review page')).toBeNull()
     expect((await db.weekMeta.get('2026-11-16'))?.settledAt).toBeUndefined()
   })
+
+  it('does not re-redirect to the video after the fallback was dismissed this session', async () => {
+    await seedBase(900000)
+    const ui = (
+      <MemoryRouter>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/overspend/:weekStart" element={<p>video page</p>} />
+        </Routes>
+      </MemoryRouter>
+    )
+    sessionStorage.clear()
+    sessionStorage.setItem('goalpost.videoDeferred', JSON.stringify(['2026-11-23']))
+    const first = render(ui)
+    expect(await screen.findByText('Left this week')).toBeInTheDocument()
+    expect(screen.queryByText('video page')).toBeNull()
+    first.unmount()
+    sessionStorage.clear()
+    render(ui)
+    expect(await screen.findByText('video page')).toBeInTheDocument()
+  })
 })
