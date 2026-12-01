@@ -21,3 +21,23 @@ export function formatDT(m: number, opts?: { sign?: boolean }): string {
   const prefix = m < 0 ? MINUS : opts?.sign && m > 0 ? '+' : ''
   return `${prefix}${s} DT`
 }
+
+export type WholeMode = 'floor' | 'ceil'
+
+/**
+ * Whole dinars for a derived amount. The mode applies to the magnitude:
+ * 'floor' for money you have (left, saved, allowance, leftover), 'ceil' for money owed (over, tax).
+ */
+export function wholeDT(m: number, mode: WholeMode = 'floor'): number {
+  const abs = Math.abs(m) / 1000
+  const w = mode === 'ceil' ? Math.ceil(abs) : Math.floor(abs)
+  return w === 0 ? 0 : m < 0 ? -w : w
+}
+
+/** Format a derived amount as whole DT, e.g. "12,300 DT", "−15 DT". User-typed amounts use formatDT. */
+export function formatWholeDT(m: number, opts?: { mode?: WholeMode; sign?: boolean; unit?: boolean }): string {
+  const w = wholeDT(m, opts?.mode ?? 'floor')
+  const s = Math.abs(w).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  const prefix = w < 0 ? MINUS : opts?.sign && w > 0 ? '+' : ''
+  return `${prefix}${s}${opts?.unit === false ? '' : ' DT'}`
+}
