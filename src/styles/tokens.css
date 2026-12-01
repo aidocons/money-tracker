@@ -1,0 +1,21 @@
+:root {
+  --page: #f4f5f7;
+  --card: #ffffff;
+  --ink: #111827;
+  --muted: #6b7280;
+  --faint: #9ca3af;
+  --rule: #f0f1f3;
+  --line: #e5e7eb;
+  --accent: #10b981;
+  --accent-text: #047857;
+  --accent-soft: #ecfdf5;
+  --spend: #dc2626;
+  --loss-text: #b42318;
+  --loss-soft: #fee4e2;
+  --amber: #b45309;
+  --radius-card: 24px;
+  --shadow-card: 0 2px 8px rgba(17, 24, 39, 0.05);
+  --tabbar-h: 84px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
