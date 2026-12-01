@@ -22,6 +22,7 @@ export interface SavingsEntry {
   at: string
   reason?: string
   emergency?: boolean
+  payback?: boolean // emergency withdrawal to be refilled by later sweeps
   weekStart?: string
   createdAt: string
   updatedAt: string
@@ -36,6 +37,7 @@ export interface Goal {
   createdAt: string
   updatedAt: string
   archivedAt?: string
+  celebrated?: number[] // milestone percents already celebrated
 }
 
 export interface Category {
